@@ -68,14 +68,15 @@ label.f.bad .err{display:block}
 .pr .cv{height:80px;display:flex;align-items:center;justify-content:center}
 .pr canvas{max-width:80px;max-height:80px}
 .pr b{font-size:15px;display:block}
-.pr small{color:var(--mut);font-size:13px}
+.pr small{color:var(--mut);font-size:13px;display:block}
+.pp{display:block;font-weight:700;color:var(--pink);font-size:15px}
 .qty{display:flex;align-items:center;border:2px solid var(--line);border-radius:999px;background:#fff;margin-top:6px;width:max-content}
 .qty button{width:42px;height:42px;border:0;background:transparent;font-size:20px}
 .qty input{width:50px;text-align:center;border:0;background:transparent;font-size:16px;height:42px}
 .prods.bad .pr{border-color:var(--bad)}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--line);padding:10px 16px;z-index:10}
 .bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.bar span{font-size:15px;color:var(--mut)}
+.bar span{font-size:15px;color:var(--mut);line-height:1.35}.bar span b{color:var(--ink);font-size:20px}
 .send{display:inline-flex;align-items:center;text-decoration:none;min-height:52px;border:0;border-radius:999px;background:#1fa855;color:#fff;font-weight:700;font-size:18px;padding:0 26px}
 .note{font-size:14px;color:var(--mut);margin-top:8px}
 footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
@@ -209,6 +210,11 @@ const P=[
  {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'}
 ];
 const PK=Object.fromEntries(P.map(p=>[p.k,p]));
+const PRICE={choc:3,bottle:3,st5:1.5,st7:2.5,card:1.5,tag:1.5,book:3,mat:10,cover:12,magnet:80,cake:35,sa4f:35,sa4p:25,cup:3,shirt:30};
+const PUNIT={magnet:'לעיצוב'};
+const MINORDER=50,DISC_FROM=300,DISC=.1;
+const nis=n=>'₪'+(Math.round(n*10)/10).toLocaleString('he-IL');
+function quote(items){const lines=Object.entries(items||{}).filter(([k,q])=>PK[k]&&q>0&&PRICE[k]!=null).map(([k,q])=>({k,q,each:PRICE[k],sum:PRICE[k]*q}));const sub=lines.reduce((a,l)=>a+l.sum,0);const disc=sub>=DISC_FROM?sub*DISC:0;let total=sub-disc,min=false;if(sub>0&&total<MINORDER){total=MINORDER;min=true}return{lines,sub,disc,total,min}}
 const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,photo:null,logo:null,logoMode:'replace',logoShape:'frame'};
 
 
@@ -422,7 +428,7 @@ evSet($('#evS'),$('#evO'),st.d.title);
 $$('[data-o]').forEach(el=>el.value=st.o[el.dataset.o]??'');
 $('#themes').innerHTML=THEMES.map(t=>`<button class="th${st.theme===t.id?' on':''}" data-t="${t.id}"><canvas></canvas>${t.n}</button>`).join('');
 $('#stk').innerHTML=STICKERS.map(([k,n])=>`<button class="op${st.d.sticker===k?' on':''}" data-s="${k}"><canvas width="104" height="104"></canvas>${n}</button>`).join('');
-$('#prods').innerHTML=SHOP.map(k=>{const p=PK[k],q=st.items[k]||0;return`<div class="pr${q?' on':''}" data-k="${k}"><div class="cv"><canvas></canvas></div><div><b>${p.n}</b><small>${p.c?'קוטר '+p.w/10+' ס״מ':p.w/10+'×'+p.h/10+' ס״מ'}</small>
+$('#prods').innerHTML=SHOP.map(k=>{const p=PK[k],q=st.items[k]||0;return`<div class="pr${q?' on':''}" data-k="${k}"><div class="cv"><canvas></canvas></div><div><b>${p.n}</b><small>${p.c?'קוטר '+p.w/10+' ס״מ':p.w/10+'×'+p.h/10+' ס״מ'}</small><span class="pp">${nis(PRICE[k])} ליחידה</span>
  <div class="qty"><button data-q="1" aria-label="עוד">+</button><input value="${q}" inputmode="numeric" aria-label="כמות"><button data-q="-1" aria-label="פחות">−</button></div></div></div>`}).join('');
 ensureFonts(THEMES.map(t=>t.font).concat('Rubik'));
 
@@ -435,7 +441,7 @@ function draw(){const d=show();
  const p=PK[sel],box=$('.big'),k=Math.min((box.clientWidth-30)/p.w,Math.min(440,innerHeight*.5)/p.h);renderTo($('#big'),p,d,k);
  $$('#prods .pr').forEach(r=>{const q=PK[r.dataset.k];renderTo(r.querySelector('canvas'),q,d,Math.min(80/q.w,80/q.h))});
  const n=Object.values(st.items).filter(x=>x>0).length,t=Object.values(st.items).reduce((a,b)=>a+(+b||0),0);
- $('#sum').textContent=n?`${n} סוגי מוצרים · ${t} יחידות`:'עוד לא נבחרו מוצרים';
+ {const q=quote(st.items);$('#sum').innerHTML=n?`סה״כ משוער: <b>${nis(q.total)}</b>${q.disc?' · כולל 10% הנחה':''}${q.min?' · מינימום הזמנה':''}<br><small>${t} יחידות · ${n} סוגי מוצרים</small>`:`מינימום הזמנה ${nis(MINORDER)} · מעל ${nis(DISC_FROM)} – 10% הנחה`}
 }
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;const t=THEMES.find(x=>x.id===b.dataset.t);st.theme=t.id;Object.assign(st.d,{pal:{...t.pal},pattern:t.pattern,sticker:t.sticker,frame:t.frame,font:t.font});$('#font').value=t.font;$$('#themes .th').forEach(x=>x.classList.toggle('on',x===b));$$('#stk .op').forEach(x=>x.classList.toggle('on',x.dataset.s===t.sticker));save();queue()});
 $('#stk').addEventListener('click',e=>{const b=e.target.closest('.op');if(!b)return;st.d.sticker=b.dataset.s;$$('#stk .op').forEach(x=>x.classList.toggle('on',x===b));save();queue()});
@@ -478,7 +484,7 @@ $('#send').addEventListener('click',e=>{
  const lines=['שלום Be Shik, אני רוצה להזמין מוצרים לאירוע',
   `אירוע: ${[d.title,d.name,d.num].filter(Boolean).join(' ')}`,d.date?`תאריך האירוע: ${d.date}`:'',
   `עיצוב: ${(THEMES.find(t=>t.id===st.theme)||{}).n||''}`,'',
-  'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n} – ${v}`),'',
+  'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n} – ${v} × ${nis(PRICE[k])} = ${nis(PRICE[k]*v)}`),(()=>{const q=quote(items);return `סה״כ משוער: ${nis(q.total)}${q.disc?' (כולל 10% הנחה)':''}${q.min?' (מינימום הזמנה)':''}`})(),'',
   `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`קישוט משלי: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
   'העיצוב שלי:',SITE+'#o='+code].filter((x,i,a)=>x!==''||a[i-1]!=='');
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
