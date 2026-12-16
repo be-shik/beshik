@@ -83,6 +83,7 @@ label.f.bad .err{display:block}
 .prods.bad .pr{border-color:var(--bad)}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--line);padding:10px 16px;z-index:10}
 .bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#sum{flex:1}
 .bar span{font-size:15px;color:var(--mut);line-height:1.35}.bar span b{color:var(--ink);font-size:20px}
 .send{display:inline-flex;align-items:center;text-decoration:none;min-height:52px;border:0;border-radius:999px;background:#1fa855;color:#fff;font-weight:700;font-size:18px;padding:0 26px}
 .note{font-size:14px;color:var(--mut);margin-top:8px}
@@ -144,7 +145,7 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 </main>
 <footer>Be Shik · העיצוב המדויק לך · 050-416-5480</footer>
 
-<div class="bar"><div class="wrap"><span id="sum">עוד לא נבחרו מוצרים</span><a class="send" id="send" href="https://wa.me/972504165480" target="_blank" rel="noopener">שליחת ההזמנה בוואטסאפ</a></div></div>
+<div class="bar"><div class="wrap"><button class="rm" id="reset" type="button">ניקוי הכול</button><span id="sum">עוד לא נבחרו מוצרים</span><a class="send" id="send" href="https://wa.me/972504165480" target="_blank" rel="noopener">שליחת ההזמנה בוואטסאפ</a></div></div>
 <div id="after" hidden><div><h2 style="font-size:24px">עוד צעד קטן</h2><p style="margin:0">ההזמנה נפתחה בוואטסאפ. אחרי ששולחים אותה, שלחו לי באותה שיחה גם את <b id="afterWhat"></b>.</p><button class="send" id="shareImgs" hidden style="justify-content:center">שליחת הקבצים</button><button class="rm" id="afterX">סגירה</button></div></div>
 <div id="book" hidden><div><h2 style="font-size:22px">החוברת שלכם</h2><canvas id="bookCv"></canvas><div class="nav"><button id="bNext" aria-label="הדף הבא">→</button><span id="bNum"></span><button id="bPrev" aria-label="הדף הקודם">←</button></div><button class="rm" id="bX">סגירה</button></div></div>
 <div id="toast" hidden></div>
@@ -533,6 +534,7 @@ $('#send').addEventListener('click',e=>{
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
  if(hl||hp){$('#afterWhat').textContent=[hl?'הקישוט שהעליתם':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can;setTimeout(()=>$('#after').hidden=false,600)}
 });
+$('#reset').onclick=()=>{if(!confirm('למחוק את כל מה שמילאתם ולהתחיל מחדש?'))return;try{localStorage.removeItem('bs_shop')}catch{}location.replace(location.pathname)};
 window.addEventListener('resize',()=>queue());
 document.fonts&&document.fonts.ready.then(queue);
 queue();
