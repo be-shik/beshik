@@ -109,9 +109,9 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
  <datalist id="titles"><option>בת מצווה</option><option>בר מצווה</option><option>יום הולדת</option><option>ברית</option><option>זבד הבת</option><option>חלאקה</option><option>שבע ברכות</option><option>אירוסין</option></datalist>
  <div class="opts" id="stk"></div>
  <div class="ups">
-  <div class="up"><b>יש לכם לוגו?</b><span>אפשר לשים אותו במקום הקישוט או בנוסף לו.</span>
-   <label class="ubtn">העלאת לוגו<input type="file" id="logoIn" accept="image/*" hidden></label>
-   <div id="logoOpts" hidden><label class="tog"><input type="radio" name="lm" value="replace" checked> במקום הקישוט</label><label class="tog"><input type="radio" name="lm" value="add"> בנוסף לקישוט</label><button class="rm" id="logoDel">הסרת הלוגו</button></div></div>
+  <div class="up"><b>רוצים קישוט משלכם?</b><span>העלו לוגו, ציור שהילדים ציירו או כל תמונה משלכם, והיא תופיע על המוצרים במקום הקישוט או בנוסף לו.</span>
+   <label class="ubtn">העלאת קישוט משלכם<input type="file" id="logoIn" accept="image/*" hidden></label>
+   <div id="logoOpts" hidden><label class="tog"><input type="radio" name="lm" value="replace" checked> במקום הקישוט</label><label class="tog"><input type="radio" name="lm" value="add"> בנוסף לקישוט</label><button class="rm" id="logoDel">הסרה</button></div></div>
   <div class="up"><b>תמונה לדף סוכר</b><span>תופיע על דפי הסוכר, על הפלייסמנט ועל כריכת החוברת.</span>
    <label class="ubtn">העלאת תמונה<input type="file" id="photoIn" accept="image/*" hidden></label>
    <div id="photoOpts" hidden><button class="rm" id="photoDel">הסרת התמונה</button></div></div>
@@ -471,10 +471,10 @@ $('#send').addEventListener('click',e=>{
   `אירוע: ${[d.title,d.name,d.num].filter(Boolean).join(' ')}`,d.date?`תאריך האירוע: ${d.date}`:'',
   `עיצוב: ${(THEMES.find(t=>t.id===st.theme)||{}).n||''}`,'',
   'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n} – ${v}`),'',
-  `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`לוגו: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
+  `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`קישוט משלי: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
   'העיצוב שלי:',SITE+'#o='+code].filter((x,i,a)=>x!==''||a[i-1]!=='');
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
- if(hl||hp){$('#afterWhat').textContent=[hl?'הלוגו':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can;setTimeout(()=>$('#after').hidden=false,600)}
+ if(hl||hp){$('#afterWhat').textContent=[hl?'הקישוט שהעליתם':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can;setTimeout(()=>$('#after').hidden=false,600)}
 });
 window.addEventListener('resize',()=>queue());
 document.fonts&&document.fonts.ready.then(queue);
