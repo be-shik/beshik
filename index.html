@@ -43,6 +43,7 @@ section.s h2{font-size:26px;margin-bottom:12px}
 .th canvas{width:100%;display:block;border-radius:50%}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.f input::placeholder{color:#c3b4bd;opacity:1}
 label.f input,label.f select,label.f textarea{min-height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:8px 12px;font-size:16px;color:var(--ink)}
 label.f.bad input{border-color:var(--bad);background:#fff1f1}
 label.f .err{color:var(--bad);font-size:13px;display:none}
@@ -91,8 +92,8 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
  <h2>מה כותבים</h2>
  <div class="form">
   <label class="f" id="fName">שם בעל/ת השמחה<input data-k="name" placeholder="שירה"><span class="err">צריך לכתוב שם</span></label>
-  <label class="f">סוג האירוע<input data-k="title" list="titles" placeholder="בת מצווה"></label>
-  <label class="f">גיל / מספר (לא חובה)<input data-k="num" placeholder="12"></label>
+  <label class="f">סוג האירוע<select id="evS"></select><input id="evO" placeholder="כתבו את סוג האירוע" hidden></label>
+  <label class="f">גיל / מספר (לא חובה)<input data-k="num" placeholder="0"></label>
   <label class="f">תאריך האירוע<input data-k="date" placeholder="כ״ה בכסלו תשפ״ז"></label>
   <label class="f">משפט תודה<input data-k="thanks"></label>
   <label class="f">גופן<select data-k="font" id="font"></select></label>
@@ -139,11 +140,27 @@ const THEMES=[
  {id:'sea',n:'ים תכול',pal:{bg:'#e9fbfb',soft:'#bfeeee',main:'#138d90',accent:'#ff8a3d',ink:'#123f40'},pattern:'waves',sticker:'star',frame:'classic',font:'Rubik'},
  {id:'forest',n:'יער ירוק',pal:{bg:'#1f4d36',soft:'#2d6249',main:'#1f4d36',accent:'#d9b45a',ink:'#1f3a2b'},pattern:'dots',sticker:'butterfly',frame:'classic',font:'Suez One'},
  {id:'lav',n:'לבנדר',pal:{bg:'#f4effb',soft:'#e2d6f3',main:'#7a52b3',accent:'#e98fb6',ink:'#36254f'},pattern:'hearts',sticker:'butterfly',frame:'scallop',font:'Karantina'},
- {id:'teddy',n:'דובי מתוק',pal:{bg:'#fbf3ea',soft:'#efdcc6',main:'#b9825a',accent:'#7fb6df',ink:'#4a3222'},pattern:'dots',sticker:'teddy',frame:'round',font:'Varela Round'}
+ {id:'teddy',n:'דובי מתוק',pal:{bg:'#fbf3ea',soft:'#efdcc6',main:'#b9825a',accent:'#7fb6df',ink:'#4a3222'},pattern:'dots',sticker:'teddy',frame:'round',font:'Varela Round'},
+ {id:'royal',n:'כחול מלכותי',pal:{bg:'#0f2a5c',soft:'#1a3d7c',main:'#0f2a5c',accent:'#d9b45a',ink:'#13244a'},pattern:'stars',sticker:'torah',frame:'classic',font:'Frank Ruhl Libre'},
+ {id:'wedding',n:'חתונה לבנה',pal:{bg:'#fbfaf7',soft:'#ece6da',main:'#9a7b4f',accent:'#c9a96b',ink:'#3b3226'},pattern:'flowers',sticker:'rings',frame:'oval',font:'Bellefair'},
+ {id:'shabbat',n:'שבת מלכה',pal:{bg:'#f6f1e7',soft:'#e8dcc3',main:'#7a2e3a',accent:'#c9a24a',ink:'#3d1f24'},pattern:'dots',sticker:'candles',frame:'classic',font:'David Libre'},
+ {id:'bblue',n:'ברית בתכלת',pal:{bg:'#eef6fc',soft:'#d3e8f6',main:'#3d7fb8',accent:'#f2c14e',ink:'#1f3a55'},pattern:'dots',sticker:'stroller',frame:'round',font:'Varela Round'},
+ {id:'bpink',n:'זבד בוורוד',pal:{bg:'#fff3f6',soft:'#fbd9e2',main:'#d0577b',accent:'#f2c14e',ink:'#5a2234'},pattern:'hearts',sticker:'stroller',frame:'round',font:'Varela Round'},
+ {id:'chalake',n:'חלאקה ירוקה',pal:{bg:'#f2f8ec',soft:'#dcebc9',main:'#4a7c2c',accent:'#e0a526',ink:'#28401a'},pattern:'checks',sticker:'scissors',frame:'scallop',font:'Fredoka'},
+ {id:'sunny',n:'שמש צהובה',pal:{bg:'#fff9e3',soft:'#ffe9a6',main:'#e27a12',accent:'#2f9c9c',ink:'#4a3311'},pattern:'stripes',sticker:'flower',frame:'ticket',font:'Fredoka'},
+ {id:'blackgold',n:'שחור וזהב',pal:{bg:'#1c1c1c',soft:'#2c2c2c',main:'#1c1c1c',accent:'#d4af37',ink:'#1c1c1c'},pattern:'stripes',sticker:'crown',frame:'classic',font:'Suez One'},
+ {id:'rose',n:'ורוד עתיק',pal:{bg:'#f7ece9',soft:'#ecd3cc',main:'#a8645a',accent:'#c9a27a',ink:'#4a2a25'},pattern:'flowers',sticker:'bow',frame:'oval',font:'Frank Ruhl Libre'}
 ];
+const EVENTS=[['שמחות',['בר מצווה','בת מצווה','ברית','שלום זכר','זבד הבת','פדיון הבן','חלאקה','יום הולדת','אירוסין','וורט','חתונה','שבע ברכות','שבת שבע ברכות','שבת חתן','שבת בר מצווה','הכנסת ספר תורה','סיום מסכת','חנוכת הבית','קידוש']],
+ ['חגים',['ראש השנה','סוכות','חנוכה','ט״ו בשבט','פורים','פסח','ל״ג בעומר','שבועות']],
+ ['גן ובית ספר',['מסיבת סיום','סיום שנה','יום הולדת בגן','קבלת סידור','קבלת חומש','חגיגת סידור']]];
+const ALLEV=EVENTS.flatMap(g=>g[1]);
+function evOptions(){return '<option value="">בחרו אירוע</option>'+EVENTS.map(([g,l])=>`<optgroup label="${g}">${l.map(x=>`<option>${x}</option>`).join('')}</optgroup>`).join('')+'<option value="__other">אחר…</option>'}
+function evSet(sel,inp,v){if(!sel.options.length)sel.innerHTML=evOptions();if(!v){sel.value='';inp.hidden=true;inp.value=''}else if(ALLEV.includes(v)){sel.value=v;inp.hidden=true}else{sel.value='__other';inp.hidden=false;inp.value=v}}
+function evGet(sel,inp){if(sel.value==='__other'){inp.hidden=false;return inp.value}inp.hidden=true;return sel.value}
 const PATS=[['stripes','פסים'],['dots','נקודות'],['checks','משבצות'],['confetti','קונפטי'],['waves','גלים'],['flowers','פרחים'],['hearts','לבבות'],['stars','כוכבים'],['plain','חלק']];
 const FRAMES=[['classic','קלאסית'],['round','מעוגלת'],['oval','אובלית'],['scallop','גלית'],['ticket','כרטיס']];
-const STICKERS=[['bow','פפיון'],['butterfly','פרפר'],['crown','כתר'],['star','כוכב'],['moon','ירח'],['balloon','בלונים'],['heart','לב'],['flower','פרח'],['cake','עוגה'],['teddy','דובי'],['none','בלי']];
+const STICKERS=[['bow','פפיון'],['butterfly','פרפר'],['crown','כתר'],['star','כוכב'],['moon','ירח'],['balloon','בלונים'],['heart','לב'],['flower','פרח'],['cake','עוגה'],['teddy','דובי'],['rings','טבעות'],['candles','נרות שבת'],['torah','ספר תורה'],['stroller','עגלה'],['scissors','מספריים'],['none','בלי']];
 const STATUS=[['חדשה','#13a09d'],['בעיצוב','#e2336b'],['בהדפסה','#ef7d00'],['מוכנה','#2e9d4f'],['נמסרה','#8a8090']];
 const PAPERS={
  a4:{n:'A4 רגיל / מדבקה',w:210,h:297,m:6,g:3},
@@ -170,7 +187,7 @@ const P=[
  {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'}
 ];
 const PK=Object.fromEntries(P.map(p=>[p.k,p]));
-const DEF={name:'שירה',title:'בת מצווה',num:'12',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:true,photo:null};
+const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,photo:null};
 
 
 /* ---------- drawing primitives (units = mm) ---------- */
@@ -225,6 +242,11 @@ function sticker(c,type,cx,cy,S,d){if(!type||type==='none'||S<=0)return;const p=
  case'cake':rrect(c,-40,6,80,32,5);F(main);rrect(c,-28,-18,56,24,5);F(p.soft);c.beginPath();for(let x=-40;x<=40;x+=10)c.arc(x+5,6,5,0,Math.PI);c.fillStyle='#fff';c.fill();rrect(c,-3,-40,6,22,2);F(p.accent);E(0,-47,4,7);c.fillStyle='#ffa31a';c.fill();c.stroke();break;
  case'teddy':[-28,28].forEach(x=>{c.beginPath();c.arc(x,-26,13,0,TAU);F(main);c.beginPath();c.arc(x,-26,6,0,TAU);c.fillStyle=p.soft;c.fill()});c.beginPath();c.arc(0,2,36,0,TAU);F(main);E(0,14,16,12);F(p.soft);
   c.fillStyle=p.ink;[[-13,-6],[13,-6]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,4,0,TAU);c.fill()});E(0,8,6,4);c.fill();c.beginPath();c.moveTo(0,12);c.quadraticCurveTo(-5,20,-9,17);c.moveTo(0,12);c.quadraticCurveTo(5,20,9,17);c.stroke();E(-24,8,6,4);c.fillStyle=p.accent;c.globalAlpha=.6;c.fill();E(24,8,6,4);c.fill();break;
+ case'rings':[[-14,p.accent],[14,main]].forEach(([x,col])=>{c.beginPath();c.arc(x,8,24,0,TAU);c.lineWidth=10;c.strokeStyle=p.ink;c.stroke();c.lineWidth=6.5;c.strokeStyle=col;c.stroke()});c.lineWidth=3;c.strokeStyle=p.ink;c.beginPath();c.moveTo(-14,-30);c.lineTo(-5,-21);c.lineTo(-14,-12);c.lineTo(-23,-21);c.closePath();F('#dff1ff');break;
+ case'candles':[-17,17].forEach(x=>{rrect(c,x-13,36,26,7,3);F(p.accent);c.beginPath();c.rect(x-3,10,6,27);F(p.accent);c.beginPath();c.moveTo(x-11,3);c.lineTo(x+11,3);c.lineTo(x+6,12);c.lineTo(x-6,12);c.closePath();F(p.accent);rrect(c,x-5,-28,10,32,2);F('#fff');E(x,-37,4.5,8);c.fillStyle='#ffa31a';c.fill();c.stroke()});break;
+ case'torah':c.beginPath();c.rect(-25,-34,50,68);F('#fffaf0');c.lineWidth=1.6;c.globalAlpha=.55;for(let y=-24;y<=24;y+=8){c.beginPath();c.moveTo(-17,y);c.lineTo(17,y);c.stroke()}c.globalAlpha=1;c.lineWidth=3;[-31,31].forEach(x=>{rrect(c,x-6,-42,12,84,6);F(p.accent);c.beginPath();c.arc(x,-46,6,0,TAU);F(main);c.beginPath();c.arc(x,46,6,0,TAU);F(main)});break;
+ case'stroller':c.beginPath();c.moveTo(-38,2);c.arc(0,2,38,Math.PI,Math.PI*1.5);c.lineTo(0,2);c.closePath();F(main);c.beginPath();c.moveTo(-42,2);c.lineTo(42,2);c.quadraticCurveTo(38,30,0,30);c.quadraticCurveTo(-38,30,-42,2);c.closePath();F(p.soft);c.lineWidth=4;c.beginPath();c.moveTo(42,2);c.lineTo(54,-20);c.stroke();c.lineWidth=3;[[-22,40],[22,40]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,9,0,TAU);F(p.accent)});break;
+ case'scissors':E(-8,-16,6,32,.42);F('#dde2e8');E(8,-16,6,32,-.42);F('#dde2e8');[-18,18].forEach(x=>{c.beginPath();c.arc(x,26,12,0,TAU);c.lineWidth=10;c.strokeStyle=p.ink;c.stroke();c.lineWidth=6.5;c.strokeStyle=main;c.stroke()});c.beginPath();c.arc(0,4,3.5,0,TAU);c.fillStyle=p.ink;c.fill();break;
  }
  c.restore()}
 
@@ -342,6 +364,8 @@ const show=()=>({...st.d,name:st.d.name||'שירה'});
 
 $('#font').innerHTML=FONTS.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join('');
 $$('[data-k]').forEach(el=>el.value=st.d[el.dataset.k]??'');
+evSet($('#evS'),$('#evO'),st.d.title);
+['change','input'].forEach(ty=>{$('#evS').addEventListener(ty,()=>{st.d.title=evGet($('#evS'),$('#evO'));if(ty==='change'&&$('#evS').value==='__other')$('#evO').focus();save();queue()});$('#evO').addEventListener(ty,()=>{st.d.title=$('#evO').value;save();queue()})});
 $$('[data-o]').forEach(el=>el.value=st.o[el.dataset.o]??'');
 $('#themes').innerHTML=THEMES.map(t=>`<button class="th${st.theme===t.id?' on':''}" data-t="${t.id}"><canvas></canvas>${t.n}</button>`).join('');
 $('#stk').innerHTML=STICKERS.map(([k,n])=>`<button class="op${st.d.sticker===k?' on':''}" data-s="${k}"><canvas width="104" height="104"></canvas>${n}</button>`).join('');
