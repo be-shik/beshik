@@ -52,6 +52,14 @@ label.f.bad .err{display:block}
 .op{border:2px solid var(--line);border-radius:12px;background:#fff;padding:4px;width:64px;display:flex;flex-direction:column;align-items:center;font-size:12px;min-height:44px}
 .op.on{border-color:var(--pink);box-shadow:0 0 0 2px rgba(226,51,107,.3)}
 .op canvas{width:52px;height:52px}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
+.up{border:2px dashed var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.up span{font-size:14px;color:var(--mut)}
+.ubtn{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;background:var(--teal);color:#fff;font-weight:700;cursor:pointer}
+.tog{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}.tog input{width:20px;height:20px;accent-color:var(--pink)}
+.rm{min-height:40px;border-radius:999px;border:2px solid var(--line);background:#fff;padding:0 14px;font-size:14px}
+#after{position:fixed;inset:0;background:rgba(20,10,20,.5);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+#after>div{background:#fff;border-radius:20px;padding:20px;max-width:420px;display:flex;flex-direction:column;gap:12px}
 .big{background:repeating-conic-gradient(#f3eef1 0 25%,#fff 0 50%) 0 0/22px 22px;border-radius:18px;border:2px solid var(--line);padding:14px;display:flex;justify-content:center;margin-top:14px}
 .big canvas{max-width:100%;box-shadow:0 10px 26px rgba(0,0,0,.16)}
 .prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
@@ -100,13 +108,20 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
  </div>
  <datalist id="titles"><option>בת מצווה</option><option>בר מצווה</option><option>יום הולדת</option><option>ברית</option><option>זבד הבת</option><option>חלאקה</option><option>שבע ברכות</option><option>אירוסין</option></datalist>
  <div class="opts" id="stk"></div>
+ <div class="ups">
+  <div class="up"><b>יש לכם לוגו?</b><span>אפשר לשים אותו במקום הקישוט או בנוסף לו.</span>
+   <label class="ubtn">העלאת לוגו<input type="file" id="logoIn" accept="image/*" hidden></label>
+   <div id="logoOpts" hidden><label class="tog"><input type="radio" name="lm" value="replace" checked> במקום הקישוט</label><label class="tog"><input type="radio" name="lm" value="add"> בנוסף לקישוט</label><button class="rm" id="logoDel">הסרת הלוגו</button></div></div>
+  <div class="up"><b>תמונה לדף סוכר</b><span>תופיע על דף הסוכר לעוגה, על הפלייסמנט ועל כריכת החוברת.</span>
+   <label class="ubtn">העלאת תמונה<input type="file" id="photoIn" accept="image/*" hidden></label>
+   <div id="photoOpts" hidden><button class="rm" id="photoDel">הסרת התמונה</button></div></div>
+ </div>
  <div class="big"><canvas id="big"></canvas></div>
 </section>
 
 <section class="s">
  <h2>מה להכין ובאיזו כמות</h2>
  <div class="prods" id="prods"></div>
- <p class="note">רוצים תמונה על דף הסוכר, הפלייסמנט או הכריכה? שלחו אותה בוואטסאפ אחרי ההזמנה.</p>
 </section>
 
 <section class="s">
@@ -122,6 +137,7 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 <footer>Be Shik · העיצוב המדויק לך · 050-416-5480</footer>
 
 <div class="bar"><div class="wrap"><span id="sum">עוד לא נבחרו מוצרים</span><a class="send" id="send" href="https://wa.me/972504165480" target="_blank" rel="noopener">שליחת ההזמנה בוואטסאפ</a></div></div>
+<div id="after" hidden><div><h2 style="font-size:24px">עוד צעד קטן</h2><p style="margin:0">ההזמנה נפתחה בוואטסאפ. אחרי ששולחים אותה, שלחו לי באותה שיחה גם את <b id="afterWhat"></b>.</p><button class="send" id="shareImgs" hidden style="justify-content:center">שליחת הקבצים</button><button class="rm" id="afterX">סגירה</button></div></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -187,7 +203,7 @@ const P=[
  {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'}
 ];
 const PK=Object.fromEntries(P.map(p=>[p.k,p]));
-const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,photo:null};
+const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,photo:null,logo:null,logoMode:'replace'};
 
 
 /* ---------- drawing primitives (units = mm) ---------- */
@@ -251,9 +267,10 @@ function sticker(c,type,cx,cy,S,d){if(!type||type==='none'||S<=0)return;const p=
  c.restore()}
 
 /* vertical stack of items, fitted in maxW x maxH, centred on cx,cy */
-function stack(c,items,cx,cy,maxW,maxH){items=items.filter(i=>i&&(i.k!=='t'||String(i.t||'').trim())&&(i.k!=='st'||i.v!=='none'));
+function stack(c,items,cx,cy,maxW,maxH){{const sI=items.find(i=>i&&i.k==='st');const L=sI&&sI.d.logo&&getImg(sI.d.logo);if(L){if(sI.d.logoMode==='add')items=[...items,{k:'img',img:L,s:sI.s*.6}];else items=items.map(i=>i===sI?{k:'img',img:L,s:sI.s}:i)}}
+ items=items.filter(i=>i&&(i.k!=='t'||String(i.t||'').trim())&&(i.k!=='st'||i.v!=='none'));
  items=items.flatMap(i=>{if(i.k!=='t'||!i.wrap)return[i];const t=String(i.t).trim();c.font=`${i.w||700} ${i.s}px "${i.f}", sans-serif`;if(c.measureText(t).width<=maxW*1.35||!t.includes(' '))return[i];const sp=[...t.matchAll(/ /g)].map(m=>m.index);const mid=sp.reduce((a,b)=>Math.abs(b-t.length/2)<Math.abs(a-t.length/2)?b:a);return[{...i,t:t.slice(0,mid),g:0},{...i,t:t.slice(mid+1)}]});
- const meas=[];for(const i of items){if(i.k==='t'){c.font=`${i.w||700} ${i.s}px "${i.f}", sans-serif`;const wd=c.measureText(i.t).width;meas.push(wd>maxW?i.s*maxW/wd:i.s)}else meas.push(Math.min(i.s,maxW))}
+ const meas=[];for(const i of items){if(i.k==='img'){const ar=i.img.naturalWidth/i.img.naturalHeight;meas.push(Math.min(i.s,maxW/ar))}else if(i.k==='t'){c.font=`${i.w||700} ${i.s}px "${i.f}", sans-serif`;const wd=c.measureText(i.t).width;meas.push(wd>maxW?i.s*maxW/wd:i.s)}else meas.push(Math.min(i.s,maxW))}
  const hOf=(i,s)=>i.k==='t'?s*1.12:s+(i.k==='st'?i.s*.08:0);
  let tot=items.reduce((a,i,n)=>a+hOf(i,meas[n])+(i.g||0),0);
  const k=tot>maxH?maxH/tot:1;let y=cy-tot*k/2;
@@ -263,6 +280,7 @@ function stack(c,items,cx,cy,maxW,maxH){items=items.filter(i=>i&&(i.k!=='t'||Str
   else if(i.k==='st')sticker(c,i.v,cx,y+h/2,s,i.d);
   else if(i.k==='ph')photoCircle(c,i.img,cx,y+h/2,s/2,i.d);
   else if(i.k==='logo')drawLogo(c,cx,y+h/2,s);
+  else if(i.k==='img'){const w=s*i.img.naturalWidth/i.img.naturalHeight;c.drawImage(i.img,cx-w/2,y,w,s)}
   y+=h+(i.g||0)*k});}
 function drawLogo(c,cx,cy,h){if(!logo.naturalWidth)return;const w=h*logo.naturalWidth/logo.naturalHeight;c.save();c.globalAlpha=.85;c.drawImage(logo,cx-w/2,cy-h/2,w,h);c.restore()}
 function cover(c,img,x,y,w,h){const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
@@ -322,7 +340,7 @@ function drawProduct(c,p,d,W,H,opt={}){
   c.save();rrect(c,pad-1.2,pad-1.2,ww+2.4,wh+2.4,3.2);c.fillStyle='#fff';c.fill();c.restore();
   c.save();rrect(c,pad,pad,ww,wh,2.4);if(opt.transparent){c.globalCompositeOperation='destination-out';c.fill()}else{c.fillStyle='#e9e5e8';c.fill();c.fillStyle='#8f858c';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.font=`500 ${W*.045}px Rubik`;c.fillText('כאן תיכנס התמונה של האורח',W/2,pad+wh/2)}c.restore();
   const by=pad+wh+H*.025,bh=H-by-pad*.7;plate(c,pad,by,ww,bh,d,'round');
-  sticker(c,d.sticker,pad+ww-bh*.55,by+bh/2,bh*.62,d);
+  {const L=d.logo&&getImg(d.logo);if(L&&d.logoMode!=='add'){const k=Math.min(bh*.7/L.naturalHeight,bh*1.2/L.naturalWidth);c.drawImage(L,pad+ww-bh*.55-L.naturalWidth*k/2,by+bh/2-L.naturalHeight*k/2,L.naturalWidth*k,L.naturalHeight*k)}else sticker(c,d.sticker,pad+ww-bh*.55,by+bh/2,bh*.62,d)}
   stack(c,[T(d.name,bh*.42,f1,main),T([d.title,d.num].filter(Boolean).join(' ')+(d.date?' · '+d.date:''),bh*.16,f2,ink,500)],W/2,by+bh/2,ww*.6,bh*.82);
   if(d.sign)drawLogo(c,pad+bh*.5,by+bh/2,bh*.32);
  }
@@ -345,7 +363,7 @@ const ls={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cur={sizes:{}};
 function dims(p){return[p.w,p.h]}
-function getImg(){return null}
+const imgCache=new Map();function getImg(src){if(!src)return null;let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>queue();i.src=src;imgCache.set(src,i)}return i.complete&&i.naturalWidth?i:null}
 const logo=new Image();logo.src=document.querySelector('header img').src;logo.onload=()=>queue();
 const fontOk=new Set();
 function ensureFonts(list){const need=list.filter(f=>f&&!fontOk.has(f));if(!need.length)return;Promise.all(need.map(f=>document.fonts.load(`700 40px "${f}"`,'אבג').catch(()=>{}))).then(()=>{need.forEach(f=>fontOk.add(f));queue()})}
@@ -359,7 +377,7 @@ const st=saved||{theme:'mint',d:{...DEF,...THEMES[0],pal:{...THEMES[0].pal},sign
 // a shared design link fills the page
 const hm=location.hash.match(/o=([A-Za-z0-9_-]+)/);
 if(hm){try{const v=decode(hm[1]);Object.assign(st.d,v.d);st.items=v.i||{};st.theme=v.t||st.theme}catch{}}
-function save(){ls.set('bs_shop',st)}
+function save(){try{localStorage.setItem('bs_shop',JSON.stringify(st))}catch{try{localStorage.setItem('bs_shop',JSON.stringify({...st,d:{...st.d,photo:null,logo:null}}))}catch{}}}
 const show=()=>({...st.d,name:st.d.name||'שירה'});
 
 $('#font').innerHTML=FONTS.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join('');
@@ -395,6 +413,18 @@ $('#prods').addEventListener('click',e=>{const r=e.target.closest('.pr');if(!r)r
  if(b){st.items[k]=Math.max(0,(+st.items[k]||0)+(+b.dataset.q));r.querySelector('input').value=st.items[k];r.classList.toggle('on',st.items[k]>0);$('#prods').classList.remove('bad');save()}
  sel=k;queue()});
 
+function readImg(f,max,type){return new Promise((res,rej)=>{const url=URL.createObjectURL(f);const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL(type,.88))};i.onerror=rej;i.src=url})}
+const files={logo:null,photo:null};
+function upUI(){$('#logoOpts').hidden=!st.d.logo;$('#photoOpts').hidden=!st.d.photo;$$('[name=lm]').forEach(r=>r.checked=r.value===(st.d.logoMode||'replace'))}
+$('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.logo=f;try{st.d.logo=await readImg(f,700,'image/png');if(!st.d.logoMode)st.d.logoMode='replace';upUI();save();queue()}catch{toast('לא הצלחתי לקרוא את הקובץ')}e.target.value=''});
+$('#photoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.photo=f;try{st.d.photo=await readImg(f,1400,'image/jpeg');upUI();save();queue();if(!st.items.cake)toast('כדי לקבל דף סוכר, בחרו כמות ב"דף סוכר לעוגה"')}catch{toast('לא הצלחתי לקרוא את התמונה')}e.target.value=''});
+$('#logoDel').onclick=()=>{st.d.logo=null;files.logo=null;upUI();save();queue()};
+$('#photoDel').onclick=()=>{st.d.photo=null;files.photo=null;upUI();save();queue()};
+$$('[name=lm]').forEach(r=>r.addEventListener('change',()=>{st.d.logoMode=r.value;save();queue()}));
+upUI();
+async function asFile(dataUrl,name,f){if(f)return f;const b=await (await fetch(dataUrl)).blob();return new File([b],name,{type:b.type})}
+$('#afterX').onclick=()=>$('#after').hidden=true;
+$('#shareImgs').onclick=async()=>{try{const fs=[];if(st.d.logo)fs.push(await asFile(st.d.logo,'logo.png',files.logo));if(st.d.photo)fs.push(await asFile(st.d.photo,'tmuna.jpg',files.photo));await navigator.share({files:fs,text:'הקבצים להזמנה של '+(st.d.name||'')})}catch(e){if(e&&e.name!=='AbortError')toast('אפשר לשלוח את הקבצים ישירות מהגלריה בוואטסאפ')}};
 function encode(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function decode(c){const s=atob(c.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))))}
 
@@ -405,15 +435,18 @@ $('#send').addEventListener('click',e=>{
  if(!Object.keys(items).length){$('#prods').classList.add('bad');bad.push($('#prods'))}
  if(bad.length){e.preventDefault();bad[0].scrollIntoView({behavior:'smooth',block:'center'});toast('חסרים כמה פרטים, סימנתי אותם באדום');return}
  const d=st.d,design={name:d.name,title:d.title,num:d.num,date:d.date,thanks:d.thanks,blessing:d.blessing,font:d.font,font2:d.font2,pal:d.pal,pattern:d.pattern,sticker:d.sticker,frame:d.frame};
- const code=encode({v:1,t:st.theme,d:design,i:items,o:st.o});
+ design.logoMode=st.d.logoMode||'replace';
+ const hl=!!st.d.logo,hp=!!st.d.photo;
+ const code=encode({v:1,t:st.theme,d:design,i:items,o:st.o,hl,hp});
  const [y,m,dd]=st.o.due.split('-');
  const lines=['שלום Be Shik, אני רוצה להזמין מוצרים לאירוע',
   `אירוע: ${[d.title,d.name,d.num].filter(Boolean).join(' ')}`,d.date?`תאריך האירוע: ${d.date}`:'',
   `עיצוב: ${(THEMES.find(t=>t.id===st.theme)||{}).n||''}`,'',
   'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n} – ${v}`),'',
-  `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'','',
+  `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`לוגו: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
   'העיצוב שלי:',SITE+'#o='+code].filter((x,i,a)=>x!==''||a[i-1]!=='');
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
+ if(hl||hp){$('#afterWhat').textContent=[hl?'הלוגו':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can;setTimeout(()=>$('#after').hidden=false,600)}
 });
 window.addEventListener('resize',()=>queue());
 document.fonts&&document.fonts.ready.then(queue);
