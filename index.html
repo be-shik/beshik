@@ -69,6 +69,13 @@ label.f.bad .err{display:block}
 .pr canvas{max-width:80px;max-height:80px}
 .pr b{font-size:15px;display:block}
 .pr small{color:var(--mut);font-size:13px;display:block}
+.sug{display:block;margin-top:6px;min-height:40px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:15px;padding:0 8px}
+.flip{display:block;margin-top:6px}
+#book{position:fixed;inset:0;background:rgba(20,10,20,.7);display:flex;align-items:center;justify-content:center;z-index:45;padding:12px}
+#book>div{background:#fff;border-radius:20px;padding:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
+#book canvas{max-width:100%;max-height:62vh;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#book .nav{display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+#book .nav button{min-width:56px;min-height:48px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:20px}
 .pp{display:block;font-weight:700;color:var(--pink);font-size:15px}
 .qty{display:flex;align-items:center;border:2px solid var(--line);border-radius:999px;background:#fff;margin-top:6px;width:max-content}
 .qty button{width:42px;height:42px;border:0;background:transparent;font-size:20px}
@@ -139,6 +146,7 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 
 <div class="bar"><div class="wrap"><span id="sum">עוד לא נבחרו מוצרים</span><a class="send" id="send" href="https://wa.me/972504165480" target="_blank" rel="noopener">שליחת ההזמנה בוואטסאפ</a></div></div>
 <div id="after" hidden><div><h2 style="font-size:24px">עוד צעד קטן</h2><p style="margin:0">ההזמנה נפתחה בוואטסאפ. אחרי ששולחים אותה, שלחו לי באותה שיחה גם את <b id="afterWhat"></b>.</p><button class="send" id="shareImgs" hidden style="justify-content:center">שליחת הקבצים</button><button class="rm" id="afterX">סגירה</button></div></div>
+<div id="book" hidden><div><h2 style="font-size:22px">החוברת שלכם</h2><canvas id="bookCv"></canvas><div class="nav"><button id="bNext" aria-label="הדף הבא">→</button><span id="bNum"></span><button id="bPrev" aria-label="הדף הקודם">←</button></div><button class="rm" id="bX">סגירה</button></div></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -184,38 +192,46 @@ const FRAMES=[['classic','קלאסית'],['round','מעוגלת'],['oval','או�
 const STICKERS=[['bow','פפיון'],['butterfly','פרפר'],['crown','כתר'],['star','כוכב'],['moon','ירח'],['balloon','בלונים'],['heart','לב'],['flower','פרח'],['cake','עוגה'],['teddy','דובי'],['rings','טבעות'],['candles','נרות שבת'],['torah','ספר תורה'],['stroller','עגלה'],['scissors','מספריים'],['lion','אריה'],['bunny','ארנבון'],['owl','ינשוף'],['kitten','חתלתול'],['dino','דינוזאור'],['elephant','פיל'],['train','רכבת'],['rocket','טיל'],['car','מכונית'],['none','בלי']];
 const STATUS=[['חדשה','#13a09d'],['בעיצוב','#e2336b'],['בהדפסה','#ef7d00'],['מוכנה','#2e9d4f'],['נמסרה','#8a8090']];
 const PAPERS={
- a4:{n:'A4 רגיל / מדבקה',w:210,h:297,m:6,g:3},
+ a4:{n:'A4 רגיל',w:210,h:297,m:6,g:3},
+ sticker:{n:'נייר מדבקה A4',w:210,h:297,m:6,g:3},
  a3:{n:'A3',w:297,h:420,m:6,g:3},
  sugar:{n:'דף סוכר A4',w:210,h:297,m:8,g:4},
  transfer:{n:'נייר טרנספר A4',w:210,h:297,m:6,g:4},
  dnp:{n:'מגנטים DNP ‏6×8 אינץ׳',w:152,h:203,m:0,g:0},
  vinyl:{n:'ויניל – חיתוך בקריקט',w:0,h:0}
 };
+const CPAGES=[{t:'name'},{s:'lion',c:'אריה'},{s:'bunny',c:'ארנבון'},{s:'owl',c:'ינשוף'},{s:'elephant',c:'פיל'},{s:'dino',c:'דינוזאור'},{s:'kitten',c:'חתלתול'},{s:'train',c:'רכבת'},{s:'rocket',c:'טיל'},{t:'mazal'}];
 const P=[
- {k:'choc',n:'עטיפה לחטיף / שוקולד',w:160,h:105,lay:'panel',paper:'a4',steps:'מדפסת A4 · גיליוטינה'},
- {k:'bottle',n:'תווית לבקבוק מים',w:205,h:50,lay:'panel',paper:'a4',steps:'מדפסת A4 · למינציה (לא חובה) · גיליוטינה'},
- {k:'st5',n:'מדבקה עגולה 5 ס״מ',w:50,h:50,c:1,lay:'round',paper:'a4',steps:'נייר מדבקה · קריקט – הדפסה וחיתוך'},
- {k:'st7',n:'מדבקה עגולה 7 ס״מ',w:70,h:70,c:1,lay:'round',paper:'a4',steps:'נייר מדבקה · קריקט – הדפסה וחיתוך'},
+ {k:'choc',n:'חטיף קטן עטוף (כולל החטיף)',w:160,h:105,lay:'panel',paper:'a4',steps:'מדפסת A4 · גיליוטינה · עטיפה'},
+ {k:'choc100',n:'שוקולד 100 גרם עטוף (כולל השוקולד)',w:190,h:160,lay:'panel',paper:'a4',steps:'מדפסת A4 · גיליוטינה · עטיפה'},
+ {k:'bottle',n:'תווית לבקבוק מים',w:205,h:50,lay:'panel',paper:'sticker',steps:'נייר מדבקה · גיליוטינה'},
+ {k:'st5',n:'מדבקה עגולה 5 ס״מ',w:50,h:50,c:1,lay:'round',paper:'sticker',sheet:1,steps:'נייר מדבקה · קריקט – הדפסה וחיתוך'},
+ {k:'st7',n:'מדבקה עגולה 7 ס״מ',w:70,h:70,c:1,lay:'round',paper:'sticker',sheet:1,steps:'נייר מדבקה · קריקט – הדפסה וחיתוך'},
  {k:'card',n:'כרטיס תודה',w:90,h:55,lay:'card',paper:'a4',steps:'מדפסת A4 · גיליוטינה'},
  {k:'tag',n:'תגית לשקית',w:60,h:90,lay:'portrait',hole:1,cap:'thanks',paper:'a4',steps:'מדפסת A4 · קריקט – חיתוך'},
+ {k:'keychain',n:'מחזיק מפתחות',w:40,h:60,lay:'portrait',hole:1,paper:'a4',steps:'מדפסת A4 · למינציה · חיתוך · טבעת'},
  {k:'book',n:'סימניה',w:50,h:170,lay:'portrait',paper:'a4',steps:'מדפסת A4 · למינציה · גיליוטינה'},
+ {k:'plate',n:'פלייסמנט לצלחת (עגול 28 ס״מ)',w:280,h:280,c:1,lay:'round',paper:'a3',steps:'מדפסת A3 · למינציה A3 · חיתוך'},
  {k:'mat',n:'פלייסמנט',w:297,h:210,lay:'sheet',ph:1,paper:'a3',steps:'מדפסת A3 · למינציה A3 · גיליוטינה'},
- {k:'cover',n:'כריכה לחוברת צביעה A5',w:148,h:210,lay:'portrait',cap:'חוברת צביעה',ph:1,paper:'a4',steps:'מדפסת A4 · למינציה · מכונת ספירלה'},
+ {k:'cover',n:'חוברת צביעה אישית (כריכה + 10 דפים)',w:148,h:210,lay:'portrait',cap:'חוברת צביעה',ph:1,paper:'a4',steps:'כריכה: מדפסת A4 · למינציה · דפים: מדפסת A4 · מכונת ספירלה'},
+ {k:'sugar',n:'דף סוכר',w:190,h:277,lay:'sugar',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
  {k:'magnet',n:'מסגרת למגנט',w:152,h:203,lay:'frame',paper:'dnp',steps:'קובץ PNG שקוף לתוכנת המגנטים · מדפסת DNP'},
- {k:'cake',n:'דף סוכר לעוגה',w:190,h:190,c:1,lay:'round',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
- {k:'sa4f',n:'דף סוכר A4 עם מסגרת',w:190,h:277,lay:'frame',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
- {k:'sa4p',n:'דף סוכר A4 בלי מסגרת',w:190,h:277,lay:'photo',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
- {k:'cup',n:'עיגולי סוכר לקאפקייקס',w:50,h:50,c:1,lay:'round',paper:'sugar',steps:'מדפסת דפי סוכר'},
- {k:'shirt',n:'הדפסה לחולצה',w:200,h:240,lay:'shirt',mirror:1,paper:'transfer',steps:'נייר טרנספר (יוצא הפוך) · מכבש חום'},
- {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'}
+ {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'},
+ {k:'cake',n:'דף סוכר עגול לעוגה',w:190,h:190,c:1,lay:'round',ph:1,paper:'sugar',hide:1,steps:'מדפסת דפי סוכר'},
+ {k:'sa4f',n:'דף סוכר A4 עם מסגרת',w:190,h:277,lay:'frame',ph:1,paper:'sugar',hide:1,steps:'מדפסת דפי סוכר'},
+ {k:'sa4p',n:'דף סוכר A4 בלי מסגרת',w:190,h:277,lay:'photo',ph:1,paper:'sugar',hide:1,steps:'מדפסת דפי סוכר'},
+ ...CPAGES.map((c,i)=>({k:'cp'+i,n:'חוברת צביעה – דף '+(i+1),w:138,h:198,lay:'cpage',idx:i,paper:'a4',hide:1,steps:'מדפסת A4'}))
 ];
+const SUGAR={round:['cake','עגול לעוגה'],frame:['sa4f','A4 עם מסגרת'],full:['sa4p','A4 בלי מסגרת']};
+function real(p,d){return p&&p.k==='sugar'?PK[(SUGAR[d&&d.sugar]||SUGAR.frame)[0]]:p}
+function perSheet(p,w,h,pk){const pa=PAPERS[pk||p.paper];if(!pa||!pa.w)return 1;const W=pa.w-2*pa.m,H=pa.h-2*pa.m,g=pa.g;w=w||p.w;h=h||p.h;const cnt=(a,b)=>Math.floor((W+g)/(a+g))*Math.floor((H+g)/(b+g));return Math.max(cnt(w,h),cnt(h,w))}
 const PK=Object.fromEntries(P.map(p=>[p.k,p]));
-const PRICE={choc:3,bottle:3,st5:1.5,st7:2.5,card:1.5,tag:1.5,book:3,mat:10,cover:12,magnet:80,cake:35,sa4f:35,sa4p:25,cup:3,shirt:30};
-const PUNIT={magnet:'לעיצוב'};
+const PRICE={choc:5,choc100:10,bottle:1.5,st5:25,st7:25,card:1.5,tag:2,keychain:15,book:3,plate:5,mat:10,cover:12,sugar:25,magnet:80};
+const PUNIT={magnet:'לעיצוב',st5:'לדף',st7:'לדף',cover:'לחוברת'};
 const MINORDER=50,DISC_FROM=300,DISC=.1;
 const nis=n=>'₪'+(Math.round(n*10)/10).toLocaleString('he-IL');
 function quote(items){const lines=Object.entries(items||{}).filter(([k,q])=>PK[k]&&q>0&&PRICE[k]!=null).map(([k,q])=>({k,q,each:PRICE[k],sum:PRICE[k]*q}));const sub=lines.reduce((a,l)=>a+l.sum,0);const disc=sub>=DISC_FROM?sub*DISC:0;let total=sub-disc,min=false;if(sub>0&&total<MINORDER){total=MINORDER;min=true}return{lines,sub,disc,total,min}}
-const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,photo:null,logo:null,logoMode:'replace',logoShape:'frame'};
+const DEF={name:'שירה',title:'בת מצווה',num:'',date:'כ״ה בכסלו תשפ״ז',thanks:'תודה שבאתם לשמוח איתנו',blessing:'מזל טוב!\nשמחים שבאתם',font2:'Rubik',sign:false,sugar:'frame',photo:null,logo:null,logoMode:'replace',logoShape:'frame'};
 
 
 /* ---------- drawing primitives (units = mm) ---------- */
@@ -276,7 +292,7 @@ function sticker(c,type,cx,cy,S,d){if(!type||type==='none'||S<=0)return;const p=
  case'stroller':c.beginPath();c.moveTo(-38,2);c.arc(0,2,38,Math.PI,Math.PI*1.5);c.lineTo(0,2);c.closePath();F(main);c.beginPath();c.moveTo(-42,2);c.lineTo(42,2);c.quadraticCurveTo(38,30,0,30);c.quadraticCurveTo(-38,30,-42,2);c.closePath();F(p.soft);c.lineWidth=4;c.beginPath();c.moveTo(42,2);c.lineTo(54,-20);c.stroke();c.lineWidth=3;[[-22,40],[22,40]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,9,0,TAU);F(p.accent)});break;
  case'lion':for(let i=0;i<12;i++){const a=i/12*TAU;c.beginPath();c.arc(Math.cos(a)*32,Math.sin(a)*32+2,14,0,TAU);F('#e8902a')}[-20,20].forEach(x=>{c.beginPath();c.arc(x,-22,8,0,TAU);F('#f6c25b')});c.beginPath();c.arc(0,4,30,0,TAU);F('#f6c25b');E(0,14,13,10);F('#fff3d6');
   c.fillStyle=p.ink;[[-11,-3],[11,-3]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3.6,0,TAU);c.fill()});c.beginPath();c.moveTo(-4,8);c.lineTo(4,8);c.lineTo(0,13);c.closePath();c.fill();c.beginPath();c.moveTo(0,13);c.quadraticCurveTo(-4,19,-8,17);c.moveTo(0,13);c.quadraticCurveTo(4,19,8,17);c.stroke();E(-20,8,5,3);c.fillStyle='#f39a8a';c.fill();E(20,8,5,3);c.fill();break;
- case'bunny':[[-14,.15],[14,-.15]].forEach(([x,r])=>{E(x,-30,9,26,-r);F('#f4f1f4');E(x,-28,4.5,18,-r);c.fillStyle='#f8b8cc';c.fill()});c.beginPath();c.arc(0,12,30,0,TAU);F('#f4f1f4');
+ case'bunny':c.translate(0,5);c.scale(.92,.92);[[-14,.15],[14,-.15]].forEach(([x,r])=>{E(x,-30,9,26,-r);F('#f4f1f4');E(x,-28,4.5,18,-r);c.fillStyle='#f8b8cc';c.fill()});c.beginPath();c.arc(0,12,30,0,TAU);F('#f4f1f4');
   c.fillStyle=p.ink;[[-11,6],[11,6]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3.6,0,TAU);c.fill()});E(0,16,4,3);c.fillStyle='#f07fa0';c.fill();c.beginPath();c.moveTo(0,19);c.lineTo(0,23);c.moveTo(-14,18);c.lineTo(-28,15);c.moveTo(14,18);c.lineTo(28,15);c.stroke();E(-18,22,5,3);c.fillStyle='#f8b8cc';c.fill();E(18,22,5,3);c.fill();break;
  case'owl':c.beginPath();c.moveTo(-28,-26);c.lineTo(-20,-44);c.lineTo(-10,-30);c.closePath();F('#7d5233');c.beginPath();c.moveTo(28,-26);c.lineTo(20,-44);c.lineTo(10,-30);c.closePath();F('#7d5233');E(0,6,34,40);F('#9b6b43');E(-32,12,9,20,.25);F('#7d5233');E(32,12,9,20,-.25);F('#7d5233');E(0,18,21,23);F('#e9d3b0');
   [-14,14].forEach(x=>{c.beginPath();c.arc(x,-10,12,0,TAU);F('#fff');c.beginPath();c.arc(x,-9,5.5,0,TAU);c.fillStyle=p.ink;c.fill()});c.beginPath();c.moveTo(-5,0);c.lineTo(5,0);c.lineTo(0,9);c.closePath();F('#f2a93b');[-10,10].forEach(x=>{E(x,46,6,3);F('#f2a93b')});break;
@@ -320,6 +336,13 @@ function removeBg(cv){try{const c=cv.getContext('2d'),W=cv.width,H=cv.height,id=
  if(!cs.every(near))return;const seen=new Uint8Array(W*H),st=[];for(let x=0;x<W;x++){st.push(x,0,x,H-1)}for(let y=0;y<H;y++){st.push(0,y,W-1,y)}
  while(st.length){const y=st.pop(),x=st.pop(),q=y*W+x;if(x<0||y<0||x>=W||y>=H||seen[q])continue;seen[q]=1;const i=q*4;if(!near(i))continue;a[i+3]=0;st.push(x+1,y,x-1,y,x,y+1,x,y-1)}
  c.putImageData(id,0,0)}catch{}}
+const lineCache=new Map();
+function lineSticker(c,type,cx,cy,S){const m=c.getTransform(),k=Math.hypot(m.a,m.b)||1,px=Math.max(8,Math.round(S*k));const key=type+'|'+px;let cv=lineCache.get(key);
+ if(!cv){cv=document.createElement('canvas');cv.width=cv.height=px;const x=cv.getContext('2d'),cv2=document.createElement('canvas');cv2.width=cv2.height=px;const y=cv2.getContext('2d');const pal={bg:'#fff',soft:'#ddd',main:'#ccc',accent:'#bbb'};
+  sticker(x,type,px/2,px/2,px*.94,{pal:{...pal,ink:'#000'},frame:'x'});sticker(y,type,px/2,px/2,px*.94,{pal:{...pal,ink:'#fff'},frame:'x'});
+  try{const id=x.getImageData(0,0,px,px),a=id.data,o=y.getImageData(0,0,px,px).data;for(let i=0;i<a.length;i+=4){const al=Math.max(a[i+3],o[i+3]);if(al<20){a[i+3]=0;continue}const df=Math.abs(a[i]-o[i])+Math.abs(a[i+1]-o[i+1])+Math.abs(a[i+2]-o[i+2]);const v=Math.max(0,255-df);a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}x.putImageData(id,0,0)}catch{}
+  if(lineCache.size>80)lineCache.clear();lineCache.set(key,cv)}
+ c.drawImage(cv,cx-S/2,cy-S/2,S,S)}
 function drawLogo(c,cx,cy,h){if(!logo.naturalWidth)return;const w=h*logo.naturalWidth/logo.naturalHeight;c.save();c.globalAlpha=.85;c.drawImage(logo,cx-w/2,cy-h/2,w,h);c.restore()}
 function cover(c,img,x,y,w,h){const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
 function photoCircle(c,img,cx,cy,r,d){c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.save();c.clip();if(img)cover(c,img,cx-r,cy-r,2*r,2*r);else{c.fillStyle=d.pal.soft;c.fill()}c.restore();c.lineWidth=Math.max(.4,r*.06);c.strokeStyle='#fff';c.stroke();c.lineWidth=Math.max(.3,r*.025);c.strokeStyle=d.pal.main;c.beginPath();c.arc(cx,cy,r*1.03,0,TAU);c.stroke();c.restore()}
@@ -330,6 +353,7 @@ function drawProduct(c,p,d,W,H,opt={}){
  const T=(t,s,f,col,w,g)=>({k:'t',t,s,f,c:col,w,g});
  c.save();
  if(p.c){c.beginPath();c.arc(W/2,H/2,W/2,0,TAU);c.clip()}
+ if(p.lay==='sugar'){c.restore();return drawProduct(c,real(p,d),d,W,H,opt)}
  const L=p.lay;
  if(L==='panel'){
   pattern(c,W,H,d);const pad=Math.min(H*.07,5),cw=W*.36,sw=W*.32;
@@ -385,6 +409,17 @@ function drawProduct(c,p,d,W,H,opt={}){
  else if(L==='photo'){
   if(img)cover(c,img,0,0,W,H);else{c.fillStyle='#e9e5e8';c.fillRect(0,0,W,H);c.fillStyle='#8f858c';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.font=`500 ${W*.05}px Rubik`;c.fillText('כאן תיכנס התמונה',W/2,H/2)}
  }
+ else if(L==='cpage'){
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';c.lineWidth=.6;rrect(c,6,6,W-12,H-12,6);c.stroke();
+  const pg=CPAGES[p.idx]||{},T2=(t,sz,col,w)=>({k:'t',t,s:sz,f:f1,c:col,w});
+  c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+  const hollow=(t,cx,cy,sz,maxW)=>{c.font=`700 ${sz}px "${f1}", sans-serif`;const wd=c.measureText(t).width;if(wd>maxW){sz*=maxW/wd;c.font=`700 ${sz}px "${f1}", sans-serif`}c.lineJoin='round';c.lineWidth=sz*.05;c.fillStyle='#fff';c.fillText(t,cx,cy);c.strokeStyle='#000';c.strokeText(t,cx,cy)};
+  if(pg.t==='name'){c.font=`500 ${W*.06}px Rubik`;c.fillStyle='#000';c.fillText('החוברת של',W/2,H*.16);hollow(d.name||'',W/2,H*.4,W*.32,W*.8);if(d.title)hollow(d.title,W/2,H*.6,W*.13,W*.8);
+   [[.2,.78,'star'],[.5,.8,'heart'],[.8,.78,'flower']].forEach(([x,y,k])=>lineSticker(c,k,W*x,H*y,W*.22))}
+  else if(pg.t==='mazal'){hollow('מזל טוב!',W/2,H*.2,W*.2,W*.8);lineSticker(c,'balloon',W*.3,H*.55,W*.45);lineSticker(c,'cake',W*.7,H*.6,W*.42);c.font=`500 ${W*.05}px Rubik`;c.fillStyle='#000';c.fillText([d.title,d.name].filter(Boolean).join(' '),W/2,H*.86)}
+  else{lineSticker(c,pg.s,W/2,H*.44,W*.78);c.font=`700 ${W*.08}px "${f1}", sans-serif`;c.fillStyle='#000';c.fillText(pg.c||'',W/2,H*.82)}
+  c.font=`400 ${W*.032}px Rubik`;c.fillStyle='#777';c.fillText([d.title,d.name].filter(Boolean).join(' · ')+' · '+(p.idx+2),W/2,H-11);
+ }
  else if(L==='shirt'){
   if(!opt.transparent){c.fillStyle='#fff';c.fillRect(0,0,W,H)}
   stack(c,[{k:'st',v:d.sticker,s:W*.42,d},T(d.name,W*.22,f1,main),T(d.title,W*.08,f2,ink,500),T(d.num,W*.2,f1,pal.accent===pal.bg?main:pal.accent),T(d.date,W*.05,f2,ink,400)],W/2,H/2,W*.9,H*.92);
@@ -395,11 +430,11 @@ function drawProduct(c,p,d,W,H,opt={}){
  }
  c.restore();
 }
-function renderTo(cv,p,d,pxPerMM,pr,opt){const[w,h]=dims(p,pr);const dpr=opt&&opt.noDpr?1:Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(w*pxPerMM*dpr));cv.height=Math.max(1,Math.round(h*pxPerMM*dpr));cv.style.width=Math.round(w*pxPerMM)+'px';const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.scale(pxPerMM*dpr,pxPerMM*dpr);drawProduct(c,p,d,w,h,opt||{});return cv}
-function renderW(cv,p,d,cssW,pr){const[w]=dims(p,pr);renderTo(cv,p,d,cssW/w,pr);cv.style.width='';}
+function renderTo(cv,p,d,pxPerMM,pr,opt){p=real(p,d);const[w,h]=dims(p,pr);const dpr=opt&&opt.noDpr?1:Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(w*pxPerMM*dpr));cv.height=Math.max(1,Math.round(h*pxPerMM*dpr));cv.style.width=Math.round(w*pxPerMM)+'px';const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.scale(pxPerMM*dpr,pxPerMM*dpr);drawProduct(c,p,d,w,h,opt||{});return cv}
+function renderW(cv,p,d,cssW,pr){p=real(p,d);const[w]=dims(p,pr);renderTo(cv,p,d,cssW/w,pr);cv.style.width='';}
 
 
-const SHOP=['choc','bottle','st5','st7','card','tag','book','mat','cover','cake','sa4f','sa4p','cup','shirt'];
+const SHOP=['choc','choc100','bottle','st5','st7','card','tag','keychain','book','plate','mat','cover','sugar'];
 const ls={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cur={sizes:{}};
@@ -408,8 +443,8 @@ const imgCache=new Map();function getImg(src){if(!src)return null;let i=imgCache
 const logo=new Image();logo.src=document.querySelector('header img').src;logo.onload=()=>queue();
 const fontOk=new Set();
 function ensureFonts(list){const need=list.filter(f=>f&&!fontOk.has(f));if(!need.length)return;Promise.all(need.map(f=>document.fonts.load(`700 40px "${f}"`,'אבג').catch(()=>{}))).then(()=>{need.forEach(f=>fontOk.add(f));queue()})}
-function renderTo(cv,p,d,ppm){const[w,h]=dims(p);const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(w*ppm*dpr));cv.height=Math.max(1,Math.round(h*ppm*dpr));cv.style.width=Math.round(w*ppm)+'px';const c=cv.getContext('2d');c.scale(ppm*dpr,ppm*dpr);drawProduct(c,p,d,w,h,{})}
-function renderW(cv,p,d,cssW){renderTo(cv,p,d,cssW/p.w);cv.style.width=''}
+function renderTo(cv,p,d,ppm){p=real(p,d);const[w,h]=dims(p);const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(w*ppm*dpr));cv.height=Math.max(1,Math.round(h*ppm*dpr));cv.style.width=Math.round(w*ppm)+'px';const c=cv.getContext('2d');c.scale(ppm*dpr,ppm*dpr);drawProduct(c,p,d,w,h,{})}
+function renderW(cv,p,d,cssW){renderTo(cv,p,d,cssW/real(p,d).w);cv.style.width=''}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
 
 /* state */
@@ -428,8 +463,11 @@ evSet($('#evS'),$('#evO'),st.d.title);
 $$('[data-o]').forEach(el=>el.value=st.o[el.dataset.o]??'');
 $('#themes').innerHTML=THEMES.map(t=>`<button class="th${st.theme===t.id?' on':''}" data-t="${t.id}"><canvas></canvas>${t.n}</button>`).join('');
 $('#stk').innerHTML=STICKERS.map(([k,n])=>`<button class="op${st.d.sticker===k?' on':''}" data-s="${k}"><canvas width="104" height="104"></canvas>${n}</button>`).join('');
-$('#prods').innerHTML=SHOP.map(k=>{const p=PK[k],q=st.items[k]||0;return`<div class="pr${q?' on':''}" data-k="${k}"><div class="cv"><canvas></canvas></div><div><b>${p.n}</b><small>${p.c?'קוטר '+p.w/10+' ס״מ':p.w/10+'×'+p.h/10+' ס״מ'}</small><span class="pp">${nis(PRICE[k])} ליחידה</span>
- <div class="qty"><button data-q="1" aria-label="עוד">+</button><input value="${q}" inputmode="numeric" aria-label="כמות"><button data-q="-1" aria-label="פחות">−</button></div></div></div>`}).join('');
+function prodCards(){$('#prods').innerHTML=SHOP.map(k=>{const p0=PK[k],p=real(p0,st.d),q=st.items[k]||0;return`<div class="pr${q?' on':''}" data-k="${k}"><div class="cv"><canvas></canvas></div><div><b>${p0.n}</b><small>${p.c?'קוטר '+p.w/10+' ס״מ':p.w/10+'×'+p.h/10+' ס״מ'}${p0.sheet?' · '+perSheet(p)+' מדבקות בדף':''}</small><span class="pp">${nis(PRICE[k])} ${PUNIT[k]||'ליחידה'}</span>
+ ${k==='sugar'?`<select class="sug" aria-label="סוג דף הסוכר">${Object.entries(SUGAR).map(([s,v])=>`<option value="${s}"${(st.d.sugar||'frame')===s?' selected':''}>${v[1]}</option>`).join('')}</select>`:''}
+ ${k==='cover'?'<button class="rm flip" type="button">דפדוף בחוברת</button>':''}
+ <div class="qty"><button data-q="1" aria-label="עוד">+</button><input value="${q}" inputmode="numeric" aria-label="כמות"><button data-q="-1" aria-label="פחות">−</button></div>${p0.sheet?'<small>דפים</small>':''}</div></div>`}).join('')}
+prodCards();
 ensureFonts(THEMES.map(t=>t.font).concat('Rubik'));
 
 let raf=0;function queue(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
@@ -438,8 +476,8 @@ function draw(){const d=show();
  const bw=$('#hA').parentElement.clientWidth||360;renderW($('#hA'),PK.choc,d,bw*.76);renderW($('#hB'),PK.bottle,d,bw*.6);renderW($('#hC'),PK.st5,d,bw*.24);
  $$('#themes .th').forEach(b=>{const t=THEMES.find(x=>x.id===b.dataset.t);const cv=b.querySelector('canvas');renderW(cv,PK.st5,{...d,pal:{...t.pal},pattern:t.pattern,sticker:t.sticker,frame:t.frame,font:t.font},cv.clientWidth||130)});
  $$('#stk .op').forEach(b=>{const c=b.querySelector('canvas').getContext('2d');c.clearRect(0,0,104,104);if(b.dataset.s==='none'){c.strokeStyle='#bbb';c.lineWidth=4;c.beginPath();c.arc(52,52,30,0,TAU);c.moveTo(31,73);c.lineTo(73,31);c.stroke()}else sticker(c,b.dataset.s,52,54,84,d)});
- const p=PK[sel],box=$('.big'),k=Math.min((box.clientWidth-30)/p.w,Math.min(440,innerHeight*.5)/p.h);renderTo($('#big'),p,d,k);
- $$('#prods .pr').forEach(r=>{const q=PK[r.dataset.k];renderTo(r.querySelector('canvas'),q,d,Math.min(80/q.w,80/q.h))});
+ const p=real(PK[sel],d),box=$('.big'),k=Math.min((box.clientWidth-30)/p.w,Math.min(440,innerHeight*.5)/p.h);renderTo($('#big'),p,d,k);if(!$('#book').hidden)drawBook();
+ $$('#prods .pr').forEach(r=>{const q=real(PK[r.dataset.k],d);renderTo(r.querySelector('canvas'),q,d,Math.min(80/q.w,80/q.h))});
  const n=Object.values(st.items).filter(x=>x>0).length,t=Object.values(st.items).reduce((a,b)=>a+(+b||0),0);
  {const q=quote(st.items);$('#sum').innerHTML=n?`סה״כ משוער: <b>${nis(q.total)}</b>${q.disc?' · כולל 10% הנחה':''}${q.min?' · מינימום הזמנה':''}<br><small>${t} יחידות · ${n} סוגי מוצרים</small>`:`מינימום הזמנה ${nis(MINORDER)} · מעל ${nis(DISC_FROM)} – 10% הנחה`}
 }
@@ -450,7 +488,12 @@ document.addEventListener('input',e=>{const el=e.target;
  else if(el.dataset.o){st.o[el.dataset.o]=el.value;el.closest('label').classList.remove('bad')}
  else if(el.closest('.qty')){const k=el.closest('.pr').dataset.k;st.items[k]=Math.max(0,parseInt(el.value)||0);el.closest('.pr').classList.toggle('on',st.items[k]>0);$('#prods').classList.remove('bad')}
  save();queue()});
-$('#prods').addEventListener('click',e=>{const r=e.target.closest('.pr');if(!r)return;const k=r.dataset.k,b=e.target.closest('[data-q]');
+let bookI=0;const BOOK=['cover',...CPAGES.map((_,i)=>'cp'+i)];
+function drawBook(){const p=PK[BOOK[bookI]],cv=$('#bookCv'),k=Math.min(420/p.w,(innerHeight*.6)/p.h);renderTo(cv,p,show(),k);$('#bNum').textContent=(bookI+1)+' מתוך '+BOOK.length}
+$('#bNext').onclick=()=>{bookI=(bookI+1)%BOOK.length;drawBook()};$('#bPrev').onclick=()=>{bookI=(bookI-1+BOOK.length)%BOOK.length;drawBook()};$('#bX').onclick=()=>$('#book').hidden=true;
+document.addEventListener('keydown',e=>{if($('#book').hidden)return;if(e.key==='ArrowLeft')$('#bPrev').click();else if(e.key==='ArrowRight')$('#bNext').click();else if(e.key==='Escape')$('#bX').click()});
+$('#prods').addEventListener('change',e=>{if(e.target.classList.contains('sug')){st.d.sugar=e.target.value;save();prodCards();queue()}});
+$('#prods').addEventListener('click',e=>{if(e.target.closest('.flip')){bookI=0;$('#book').hidden=false;drawBook();return}if(e.target.closest('.sug'))return;const r=e.target.closest('.pr');if(!r)return;const k=r.dataset.k,b=e.target.closest('[data-q]');
  if(b){st.items[k]=Math.max(0,(+st.items[k]||0)+(+b.dataset.q));r.querySelector('input').value=st.items[k];r.classList.toggle('on',st.items[k]>0);$('#prods').classList.remove('bad');save()}
  sel=k;queue()});
 
@@ -458,7 +501,7 @@ function readImg(f,max,type){return new Promise((res,rej)=>{const url=URL.create
 const files={logo:null,photo:null};
 function upUI(){$('#logoOpts').hidden=!st.d.logo;$('#photoOpts').hidden=!st.d.photo;$$('[name=lm]').forEach(r=>r.checked=r.value===(st.d.logoMode||'replace'));$$('[name=ls]').forEach(r=>r.checked=r.value===(st.d.logoShape||'frame'))}
 $('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.logo=f;try{st.d.logo=await readImg(f,700,'image/png');if(!st.d.logoMode)st.d.logoMode='replace';upUI();save();queue()}catch{toast('לא הצלחתי לקרוא את הקובץ')}e.target.value=''});
-$('#photoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.photo=f;try{st.d.photo=await readImg(f,1400,'image/jpeg');upUI();save();queue();if(!st.items.cake&&!st.items.sa4f&&!st.items.sa4p)toast('כדי לקבל דף סוכר, בחרו כמות באחד מדפי הסוכר')}catch{toast('לא הצלחתי לקרוא את התמונה')}e.target.value=''});
+$('#photoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.photo=f;try{st.d.photo=await readImg(f,1400,'image/jpeg');upUI();save();queue();if(!st.items.sugar)toast('כדי לקבל דף סוכר, בחרו כמות ב"דף סוכר"')}catch{toast('לא הצלחתי לקרוא את התמונה')}e.target.value=''});
 $('#logoDel').onclick=()=>{st.d.logo=null;files.logo=null;upUI();save();queue()};
 $('#photoDel').onclick=()=>{st.d.photo=null;files.photo=null;upUI();save();queue()};
 $$('[name=lm]').forEach(r=>r.addEventListener('change',()=>{st.d.logoMode=r.value;save();queue()}));
@@ -476,7 +519,7 @@ $('#send').addEventListener('click',e=>{
  const items=Object.fromEntries(Object.entries(st.items).filter(([,v])=>v>0));
  if(!Object.keys(items).length){$('#prods').classList.add('bad');bad.push($('#prods'))}
  if(bad.length){e.preventDefault();bad[0].scrollIntoView({behavior:'smooth',block:'center'});toast('חסרים כמה פרטים, סימנתי אותם באדום');return}
- const d=st.d,design={name:d.name,title:d.title,num:d.num,date:d.date,thanks:d.thanks,blessing:d.blessing,font:d.font,font2:d.font2,pal:d.pal,pattern:d.pattern,sticker:d.sticker,frame:d.frame};
+ const d=st.d,design={sugar:d.sugar,name:d.name,title:d.title,num:d.num,date:d.date,thanks:d.thanks,blessing:d.blessing,font:d.font,font2:d.font2,pal:d.pal,pattern:d.pattern,sticker:d.sticker,frame:d.frame};
  design.logoMode=st.d.logoMode||'replace';design.logoShape=st.d.logoShape||'frame';
  const hl=!!st.d.logo,hp=!!st.d.photo;
  const code=encode({v:1,t:st.theme,d:design,i:items,o:st.o,hl,hp});
@@ -484,7 +527,7 @@ $('#send').addEventListener('click',e=>{
  const lines=['שלום Be Shik, אני רוצה להזמין מוצרים לאירוע',
   `אירוע: ${[d.title,d.name,d.num].filter(Boolean).join(' ')}`,d.date?`תאריך האירוע: ${d.date}`:'',
   `עיצוב: ${(THEMES.find(t=>t.id===st.theme)||{}).n||''}`,'',
-  'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n} – ${v} × ${nis(PRICE[k])} = ${nis(PRICE[k]*v)}`),(()=>{const q=quote(items);return `סה״כ משוער: ${nis(q.total)}${q.disc?' (כולל 10% הנחה)':''}${q.min?' (מינימום הזמנה)':''}`})(),'',
+  'מה להכין:',...Object.entries(items).map(([k,v])=>`• ${PK[k].n}${k==='sugar'?' ('+(SUGAR[d.sugar]||SUGAR.frame)[1]+')':''} – ${v}${PK[k].sheet?' דפים ('+v*perSheet(PK[k])+' מדבקות)':''} × ${nis(PRICE[k])} = ${nis(PRICE[k]*v)}`),(()=>{const q=quote(items);return `סה״כ משוער: ${nis(q.total)}${q.disc?' (כולל 10% הנחה)':''}${q.min?' (מינימום הזמנה)':''}`})(),'',
   `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`קישוט משלי: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
   'העיצוב שלי:',SITE+'#o='+code].filter((x,i,a)=>x!==''||a[i-1]!=='');
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
