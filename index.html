@@ -112,7 +112,7 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
   <div class="up"><b>יש לכם לוגו?</b><span>אפשר לשים אותו במקום הקישוט או בנוסף לו.</span>
    <label class="ubtn">העלאת לוגו<input type="file" id="logoIn" accept="image/*" hidden></label>
    <div id="logoOpts" hidden><label class="tog"><input type="radio" name="lm" value="replace" checked> במקום הקישוט</label><label class="tog"><input type="radio" name="lm" value="add"> בנוסף לקישוט</label><button class="rm" id="logoDel">הסרת הלוגו</button></div></div>
-  <div class="up"><b>תמונה לדף סוכר</b><span>תופיע על דף הסוכר לעוגה, על הפלייסמנט ועל כריכת החוברת.</span>
+  <div class="up"><b>תמונה לדף סוכר</b><span>תופיע על דפי הסוכר, על הפלייסמנט ועל כריכת החוברת.</span>
    <label class="ubtn">העלאת תמונה<input type="file" id="photoIn" accept="image/*" hidden></label>
    <div id="photoOpts" hidden><button class="rm" id="photoDel">הסרת התמונה</button></div></div>
  </div>
@@ -198,6 +198,8 @@ const P=[
  {k:'cover',n:'כריכה לחוברת צביעה A5',w:148,h:210,lay:'portrait',cap:'חוברת צביעה',ph:1,paper:'a4',steps:'מדפסת A4 · למינציה · מכונת ספירלה'},
  {k:'magnet',n:'מסגרת למגנט',w:152,h:203,lay:'frame',paper:'dnp',steps:'קובץ PNG שקוף לתוכנת המגנטים · מדפסת DNP'},
  {k:'cake',n:'דף סוכר לעוגה',w:190,h:190,c:1,lay:'round',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
+ {k:'sa4f',n:'דף סוכר A4 עם מסגרת',w:190,h:277,lay:'frame',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
+ {k:'sa4p',n:'דף סוכר A4 בלי מסגרת',w:190,h:277,lay:'photo',ph:1,paper:'sugar',steps:'מדפסת דפי סוכר'},
  {k:'cup',n:'עיגולי סוכר לקאפקייקס',w:50,h:50,c:1,lay:'round',paper:'sugar',steps:'מדפסת דפי סוכר'},
  {k:'shirt',n:'הדפסה לחולצה',w:200,h:240,lay:'shirt',mirror:1,paper:'transfer',steps:'נייר טרנספר (יוצא הפוך) · מכבש חום'},
  {k:'balloon',n:'כיתוב לבלון',w:220,h:60,lay:'vinyl',paper:'vinyl',steps:'PNG לקריקט · חיתוך ויניל · מילוי הליום'}
@@ -338,11 +340,14 @@ function drawProduct(c,p,d,W,H,opt={}){
  else if(L==='frame'){
   pattern(c,W,H,d);const pad=W*.06,ww=W-2*pad,wh=H*.72;
   c.save();rrect(c,pad-1.2,pad-1.2,ww+2.4,wh+2.4,3.2);c.fillStyle='#fff';c.fill();c.restore();
-  c.save();rrect(c,pad,pad,ww,wh,2.4);if(opt.transparent){c.globalCompositeOperation='destination-out';c.fill()}else{c.fillStyle='#e9e5e8';c.fill();c.fillStyle='#8f858c';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.font=`500 ${W*.045}px Rubik`;c.fillText('כאן תיכנס התמונה של האורח',W/2,pad+wh/2)}c.restore();
+  c.save();rrect(c,pad,pad,ww,wh,2.4);if(p.ph&&img){c.clip();cover(c,img,pad,pad,ww,wh)}else if(opt.transparent){c.globalCompositeOperation='destination-out';c.fill()}else{c.fillStyle='#e9e5e8';c.fill();c.fillStyle='#8f858c';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.font=`500 ${W*.045}px Rubik`;c.fillText(p.ph?'כאן תיכנס התמונה':'כאן תיכנס התמונה של האורח',W/2,pad+wh/2)}c.restore();
   const by=pad+wh+H*.025,bh=H-by-pad*.7;plate(c,pad,by,ww,bh,d,'round');
   {const L=d.logo&&getImg(d.logo);if(L&&d.logoMode!=='add'){const k=Math.min(bh*.7/L.naturalHeight,bh*1.2/L.naturalWidth);c.drawImage(L,pad+ww-bh*.55-L.naturalWidth*k/2,by+bh/2-L.naturalHeight*k/2,L.naturalWidth*k,L.naturalHeight*k)}else sticker(c,d.sticker,pad+ww-bh*.55,by+bh/2,bh*.62,d)}
   stack(c,[T(d.name,bh*.42,f1,main),T([d.title,d.num].filter(Boolean).join(' ')+(d.date?' · '+d.date:''),bh*.16,f2,ink,500)],W/2,by+bh/2,ww*.6,bh*.82);
   if(d.sign)drawLogo(c,pad+bh*.5,by+bh/2,bh*.32);
+ }
+ else if(L==='photo'){
+  if(img)cover(c,img,0,0,W,H);else{c.fillStyle='#e9e5e8';c.fillRect(0,0,W,H);c.fillStyle='#8f858c';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.font=`500 ${W*.05}px Rubik`;c.fillText('כאן תיכנס התמונה',W/2,H/2)}
  }
  else if(L==='shirt'){
   if(!opt.transparent){c.fillStyle='#fff';c.fillRect(0,0,W,H)}
@@ -358,7 +363,7 @@ function renderTo(cv,p,d,pxPerMM,pr,opt){const[w,h]=dims(p,pr);const dpr=opt&&op
 function renderW(cv,p,d,cssW,pr){const[w]=dims(p,pr);renderTo(cv,p,d,cssW/w,pr);cv.style.width='';}
 
 
-const SHOP=['choc','bottle','st5','st7','card','tag','book','mat','cover','cake','cup','shirt'];
+const SHOP=['choc','bottle','st5','st7','card','tag','book','mat','cover','cake','sa4f','sa4p','cup','shirt'];
 const ls={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cur={sizes:{}};
@@ -417,7 +422,7 @@ function readImg(f,max,type){return new Promise((res,rej)=>{const url=URL.create
 const files={logo:null,photo:null};
 function upUI(){$('#logoOpts').hidden=!st.d.logo;$('#photoOpts').hidden=!st.d.photo;$$('[name=lm]').forEach(r=>r.checked=r.value===(st.d.logoMode||'replace'))}
 $('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.logo=f;try{st.d.logo=await readImg(f,700,'image/png');if(!st.d.logoMode)st.d.logoMode='replace';upUI();save();queue()}catch{toast('לא הצלחתי לקרוא את הקובץ')}e.target.value=''});
-$('#photoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.photo=f;try{st.d.photo=await readImg(f,1400,'image/jpeg');upUI();save();queue();if(!st.items.cake)toast('כדי לקבל דף סוכר, בחרו כמות ב"דף סוכר לעוגה"')}catch{toast('לא הצלחתי לקרוא את התמונה')}e.target.value=''});
+$('#photoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;files.photo=f;try{st.d.photo=await readImg(f,1400,'image/jpeg');upUI();save();queue();if(!st.items.cake&&!st.items.sa4f&&!st.items.sa4p)toast('כדי לקבל דף סוכר, בחרו כמות באחד מדפי הסוכר')}catch{toast('לא הצלחתי לקרוא את התמונה')}e.target.value=''});
 $('#logoDel').onclick=()=>{st.d.logo=null;files.logo=null;upUI();save();queue()};
 $('#photoDel').onclick=()=>{st.d.photo=null;files.photo=null;upUI();save();queue()};
 $$('[name=lm]').forEach(r=>r.addEventListener('change',()=>{st.d.logoMode=r.value;save();queue()}));
