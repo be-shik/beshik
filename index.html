@@ -95,6 +95,10 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 .lxm{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0 4px;font-size:15px}.lxm span{width:100%;font-weight:700}
 .frm{display:flex;gap:14px;align-items:center;margin:10px 0;text-align:right}.frm canvas{width:150px;height:150px;flex:none;cursor:grab;touch-action:none}.frm p{margin:4px 0;font-size:14px}.zl{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.zl input{flex:1}
 .dk .op{width:104px}.dk .op canvas{width:92px!important;height:auto!important;border-radius:4px}
+.digi{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}.digi canvas{width:170px;height:auto;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.2)}.digi .db{display:flex;flex-direction:column;gap:10px;flex:1 1 220px}.digi .send{justify-content:center}
+body.calmode>*:not(#calv){display:none!important}#calv{min-height:100vh;box-sizing:border-box;padding:40px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#2a2418,#0b0a08 70%);color:#f3ead7;font-family:Rubik,sans-serif}
+#calv .lg{width:200px;background:#fbf7ef;border-radius:18px;padding:10px 18px}#calv h1{font-family:'Secular One',sans-serif;font-size:36px;color:#e9c46a;margin:10px 0 0}#calv .dt{font-size:20px;margin:0}#calv .ad{font-size:18px;margin:0;opacity:.9}
+#calv .cb{display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;min-height:54px;border-radius:999px;background:#e9c46a;color:#1c1a17;font-weight:700;font-size:18px;text-decoration:none}#calv .cb.wz{background:#33ccff}#calv .promo{margin-top:20px;font-size:16px}#calv .promo a{color:#e9c46a}
 </style>
 </head>
 <body>
@@ -145,6 +149,22 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 <section class="s">
  <h2>מה להכין ובאיזו כמות</h2>
  <div class="prods" id="prods"></div>
+</section>
+
+<section class="s" id="digi">
+ <h2>מתנה: הזמנה דיגיטלית לוואטסאפ</h2>
+ <p class="note" style="margin:-6px 0 12px">שולחים לאורחים את ההזמנה בעיצוב שבחרתם, עם קישור להוספה ליומן ולניווט בווייז. בחינם, גם בלי להזמין.</p>
+ <div class="form">
+  <label class="f">תאריך האירוע<input type="date" data-k="gdate"><small style="color:#888;font-weight:400">התאריך העברי יתמלא לבד</small></label>
+  <label class="f">שעה<input type="time" data-k="time"></label>
+  <label class="f">כתובת האולם (לווייז)<input data-k="addr" placeholder="אולמי הדקל, הרצל 10, נתניה"></label>
+ </div>
+ <div class="digi"><canvas id="digiCv"></canvas><div class="db">
+  <button class="send" id="digiImg" type="button">1. שליחת התמונה</button>
+  <button class="send" id="digiTxt" type="button">2. שליחת ההודעה עם הקישורים</button>
+  <button class="rm" id="digiCopy" type="button">העתקת ההודעה</button>
+  <p class="note" style="margin:0">שולחים קודם את התמונה, ואחריה את ההודעה עם הקישורים, לאותה קבוצה או לאותו איש קשר.</p>
+ </div></div>
 </section>
 
 <section class="s">
@@ -703,6 +723,44 @@ $('#send').addEventListener('click',e=>{
 $('#reset').onclick=()=>{if(!confirm('למחוק את כל מה שמילאתם ולהתחיל מחדש?'))return;try{localStorage.removeItem('bs_shop')}catch{}location.replace(location.pathname)};
 window.addEventListener('resize',()=>queue());
 document.fonts&&document.fonts.ready.then(queue);
+// ---- digital invitation (free gift) ----
+function gem(n){const L=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let s='';
+ while(n>0){if(n%100===15){s+='טו';n-=15;continue}if(n%100===16){s+='טז';n-=16;continue}const x=L.find(([v])=>v<=n);s+=x[1];n-=x[0]}return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'}
+function hebDate(iso){try{const[y,m,d]=iso.split('-').map(Number);const pr=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(new Date(y,m-1,d,12));
+ const g=t=>(pr.find(p=>p.type===t)||{}).value||'';return `${gem(+g('day'))} ב${g('month').replace(/^ב/,'')} ${gem(+g('year')%1000)}`}catch{return ''}}
+const gregTxt=iso=>iso?iso.split('-').reverse().join('.'):'';
+function placeLine(){return st.d.place||[st.d.addr,st.d.time].filter(Boolean).join(' · ')}
+function digiCanvas(){const d={...show(),place:placeLine()};const c0=document.createElement('canvas');renderTo(c0,PK.invite,d,7/Math.min(2,window.devicePixelRatio||1));const sh=Math.round(c0.width*.08);
+ const cv=document.createElement('canvas');cv.width=c0.width;cv.height=c0.height+sh;const c=cv.getContext('2d');c.drawImage(c0,0,0);c.fillStyle='#14110c';c.fillRect(0,c0.height,cv.width,sh);
+ c.fillStyle='#e9c46a';c.font=`500 ${Math.round(c0.width*.03)}px Rubik`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillText('עוצב ב־Be Shik · be-shik.github.io/beshik',cv.width/2,c0.height+sh/2);return cv}
+function calLink(){const d=st.d;return SITE+'#cal='+encode({t:[[d.title,d.num].filter(Boolean).join(' '),show().name].filter(Boolean).join(' של '),d:d.gdate||'',h:d.time||'',a:d.addr||'',w:d.date||''})}
+const wazeLink=a=>'https://waze.com/ul?q='+encodeURIComponent(a)+'&navigate=yes';
+function digiMsg(){const d=st.d,ttl=[[d.title,d.num].filter(Boolean).join(' '),show().name].filter(Boolean).join(' של ');
+ return ['🎉 הנכם מוזמנים! 🎉',ttl,'📅 '+[d.date,d.gdate?'('+gregTxt(d.gdate)+')':''].filter(Boolean).join(' ')+(d.time?' בשעה '+d.time:''),d.addr?'📍 '+d.addr:'','',
+  'להוספה ליומן: '+calLink(),d.addr?'לניווט בווייז: '+wazeLink(d.addr):'','','נשמח לראותכם!'].filter((x,i,a)=>x!==''||(a[i-1]!==''&&i>0)).join('\n')}
+function digiDraw(){const pv=$('#digiCv');if(!pv)return;const cv=digiCanvas();pv.width=cv.width;pv.height=cv.height;pv.getContext('2d').drawImage(cv,0,0)}
+let digiT=0;document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.k==='gdate'){const h=hebDate(e.target.value);if(h){st.d.date=h;const di=$('[data-k=date]');if(di)di.value=h;save();queue()}}
+ clearTimeout(digiT);digiT=setTimeout(digiDraw,400)});
+const digiNeed=()=>{if(!st.d.gdate){toast('בחרו תאריך לאירוע, כדי שהקישור ליומן יעבוד');$('[data-k=gdate]').closest('label').classList.add('bad');$('[data-k=gdate]').scrollIntoView({behavior:'smooth',block:'center'});return true}return false};
+$('#digiImg').onclick=async()=>{const cv=digiCanvas();const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([blob],'hazmana-'+(st.d.name||'beshik').replace(/[^\p{L}\p{N}]/gu,'')+'.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('התמונה נשמרה. עכשיו שלחו אותה בוואטסאפ')};
+$('#digiTxt').onclick=()=>{if(digiNeed())return;window.open('https://wa.me/?text='+encodeURIComponent(digiMsg()),'_blank','noopener')};
+$('#digiCopy').onclick=async()=>{if(digiNeed())return;try{await navigator.clipboard.writeText(digiMsg());toast('ההודעה הועתקה')}catch{toast('לא הצלחתי להעתיק')}};
+setTimeout(digiDraw,600);
+// ---- calendar page for guests ----
+function showCal(c){let v;try{v=decode(c)}catch{return}const p2=n=>String(n).padStart(2,'0');const ds=(v.d||'').replace(/-/g,'');
+ let gd='',ics0='',ics1='';if(ds){if(v.h){const[hh,mm]=v.h.split(':').map(Number);const st0=ds+'T'+p2(hh)+p2(mm)+'00',e=new Date(+ds.slice(0,4),+ds.slice(4,6)-1,+ds.slice(6),hh+3,mm),en=`${e.getFullYear()}${p2(e.getMonth()+1)}${p2(e.getDate())}T${p2(e.getHours())}${p2(e.getMinutes())}00`;gd=st0+'/'+en;ics0='DTSTART:'+st0;ics1='DTEND:'+en}
+  else{const e=new Date(+ds.slice(0,4),+ds.slice(4,6)-1,+ds.slice(6)+1),en=`${e.getFullYear()}${p2(e.getMonth()+1)}${p2(e.getDate())}`;gd=ds+'/'+en;ics0='DTSTART;VALUE=DATE:'+ds;ics1='DTEND;VALUE=DATE:'+en}}
+ const t=v.t||'אירוע',esc=s=>String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t)+(gd?'&dates='+gd+'&ctz=Asia/Jerusalem':'')+(v.a?'&location='+encodeURIComponent(v.a):'');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Be Shik//HE','BEGIN:VEVENT','UID:'+Date.now()+'@be-shik','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ics0,ics1,'SUMMARY:'+esc(t),v.a?'LOCATION:'+esc(v.a):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+ const box=document.createElement('div');box.id='calv';const h=s=>String(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+ box.innerHTML=`<img src="${$('header img')?$('header img').src:''}" alt="Be Shik" class="lg"><h1>${h(t)}</h1><p class="dt">${h([v.w,v.d?'('+gregTxt(v.d)+')':''].filter(Boolean).join(' '))}${v.h?' · '+h(v.h):''}</p>${v.a?`<p class="ad">${h(v.a)}</p>`:''}
+  ${ds?`<a class="cb" href="${g}" target="_blank" rel="noopener">הוספה ליומן גוגל</a><a class="cb" id="icsA" download="event.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">הוספה ליומן באייפון</a>`:''}
+  ${v.a?`<a class="cb wz" href="${wazeLink(v.a)}" target="_blank" rel="noopener">ניווט בווייז</a>`:''}<p class="promo">רוצים הזמנה כזאת לשמחה שלכם? <a href="${SITE}">מעצבים בחינם ב־Be Shik</a></p>`;
+ document.body.appendChild(box);document.body.classList.add('calmode')}
+const cm=location.hash.match(/^#cal=([A-Za-z0-9_-]+)/);if(cm)showCal(cm[1]);
 queue();
 }
 </script>
