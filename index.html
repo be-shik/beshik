@@ -59,6 +59,8 @@ label.f.bad .err{display:block}
 .tog{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}.tog input{width:20px;height:20px;accent-color:var(--pink)}
 .rm{min-height:40px;border-radius:999px;border:2px solid var(--line);background:#fff;padding:0 14px;font-size:14px}
 #after{position:fixed;inset:0;background:rgba(20,10,20,.5);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.gift{display:flex;gap:12px;align-items:center;background:var(--card);border:2px dashed var(--pink);border-radius:16px;padding:10px}
+.gift canvas{width:84px;height:84px;flex:none}
 #after>div{background:#fff;border-radius:20px;padding:20px;max-width:420px;display:flex;flex-direction:column;gap:12px}
 .big{background:repeating-conic-gradient(#f3eef1 0 25%,#fff 0 50%) 0 0/22px 22px;border-radius:18px;border:2px solid var(--line);padding:14px;display:flex;justify-content:center;margin-top:14px}
 .big canvas{max-width:100%;box-shadow:0 10px 26px rgba(0,0,0,.16)}
@@ -147,7 +149,11 @@ footer{padding:26px 16px;text-align:center;color:var(--mut);font-size:14px}
 <footer>Be Shik · העיצוב המדויק לך · 050-416-5480</footer>
 
 <div class="bar"><div class="wrap"><button class="rm" id="reset" type="button">ניקוי הכול</button><span id="sum">עוד לא נבחרו מוצרים</span><a class="send" id="send" href="https://wa.me/972504165480" target="_blank" rel="noopener">שליחת ההזמנה בוואטסאפ</a></div></div>
-<div id="after" hidden><div><h2 style="font-size:24px">עוד צעד קטן</h2><p style="margin:0">ההזמנה נפתחה בוואטסאפ. אחרי ששולחים אותה, שלחו לי באותה שיחה גם את <b id="afterWhat"></b>.</p><button class="send" id="shareImgs" hidden style="justify-content:center">שליחת הקבצים</button><button class="rm" id="afterX">סגירה</button></div></div>
+<div id="after" hidden><div><h2 style="font-size:24px">תודה על ההזמנה!</h2>
+<div id="afterImgs"><p style="margin:0">אחרי ששולחים את ההודעה בוואטסאפ, שלחו לי באותה שיחה גם את <b id="afterWhat"></b>.</p><button class="send" id="shareImgs" hidden style="justify-content:center;margin-top:8px">שליחת הקבצים</button></div>
+<div class="gift"><canvas id="giftCv" width="512" height="512"></canvas><div><b>מתנה בשבילכם: מדבקה לוואטסאפ</b><p style="margin:4px 0 0;font-size:14px">שומרים את התמונה, ואז בוואטסאפ: לוחצים על סמל המדבקות ← "יצירה" ← בוחרים את התמונה.</p></div></div>
+<button class="send" id="giftBtn" style="justify-content:center;background:var(--pink)">שמירת המדבקה</button>
+<button class="rm" id="afterX">סגירה</button></div></div>
 <div id="book" hidden><div><h2 style="font-size:22px">החוברת שלכם</h2><canvas id="bookCv"></canvas><div class="nav"><button id="bNext" aria-label="הדף הבא">→</button><span id="bNum"></span><button id="bPrev" aria-label="הדף הקודם">←</button></div><button class="rm" id="bX">סגירה</button></div></div>
 <div id="toast" hidden></div>
 
@@ -516,6 +522,10 @@ upUI();
 $('#signC').checked=!!st.d.sign;$('#signC').addEventListener('change',e=>{st.d.sign=e.target.checked;save();queue()});
 async function asFile(dataUrl,name,f){if(f)return f;const b=await (await fetch(dataUrl)).blob();return new File([b],name,{type:b.type})}
 $('#afterX').onclick=()=>$('#after').hidden=true;
+function drawGift(){const cv=$('#giftCv'),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,512,512);c.scale(512/70,512/70);drawProduct(c,PK.st7,{...show(),sign:false},70,70,{})}
+$('#giftBtn').onclick=async()=>{drawGift();const blob=await new Promise(r=>$('#giftCv').toBlob(r,'image/png'));const name='madbeka-'+(st.d.name||'beshik').replace(/[^\p{L}\p{N}]/gu,'')+'.png';const f=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('המדבקה נשמרה')};
 $('#shareImgs').onclick=async()=>{try{const fs=[];if(st.d.logo)fs.push(await asFile(st.d.logo,'logo.png',files.logo));if(st.d.photo)fs.push(await asFile(st.d.photo,'tmuna.jpg',files.photo));await navigator.share({files:fs,text:'הקבצים להזמנה של '+(st.d.name||'')})}catch(e){if(e&&e.name!=='AbortError')toast('אפשר לשלוח את הקבצים ישירות מהגלריה בוואטסאפ')}};
 function encode(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function decode(c){const s=atob(c.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0))))}
@@ -538,7 +548,8 @@ $('#send').addEventListener('click',e=>{
   `שם: ${st.o.customer}`,`טלפון: ${st.o.phone}`,`צריך עד: ${dd}.${m}.${y}`,st.o.note?`הערות: ${st.o.note}`:'',hl?`קישוט משלי: ${st.d.logoMode==='add'?'בנוסף לקישוט':'במקום הקישוט'} (אשלח בנפרד)`:'',hp?'תמונה לדף סוכר: אשלח בנפרד':'','',
   'העיצוב שלי:',SITE+'#o='+code].filter((x,i,a)=>x!==''||a[i-1]!=='');
  $('#send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
- if(hl||hp){$('#afterWhat').textContent=[hl?'הקישוט שהעליתם':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can;setTimeout(()=>$('#after').hidden=false,600)}
+ $('#afterImgs').hidden=!(hl||hp);if(hl||hp){$('#afterWhat').textContent=[hl?'הקישוט שהעליתם':'',hp?'התמונה':''].filter(Boolean).join(' ואת ');let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.png',{type:'image/png'})]}))}catch{}$('#shareImgs').hidden=!can}
+ drawGift();setTimeout(()=>$('#after').hidden=false,600);
 });
 $('#reset').onclick=()=>{if(!confirm('למחוק את כל מה שמילאתם ולהתחיל מחדש?'))return;try{localStorage.removeItem('bs_shop')}catch{}location.replace(location.pathname)};
 window.addEventListener('resize',()=>queue());
