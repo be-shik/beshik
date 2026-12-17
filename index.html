@@ -536,6 +536,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 
 /* state */
 const saved=ls.get('bs_shop',null);
+if(saved&&saved.d&&!THEMES.some(x=>x.id===saved.theme)){const t0=THEMES[0];saved.theme=t0.id;Object.assign(saved.d,{pal:{...t0.pal},pattern:t0.pattern,sticker:t0.sticker,frame:t0.frame,font:t0.font,font2:t0.font2||'Rubik',style:'lux',lux:{...t0.lux}})}
+if(saved&&saved.items)Object.keys(saved.items).forEach(k=>{if(!PK[k])delete saved.items[k]});
 const st=saved||{theme:'lx-gold',d:{...DEF,...THEMES[0],pal:{...THEMES[0].pal},lux:{...THEMES[0].lux},sign:false,name:'',title:'',num:'',date:''},items:{},o:{customer:'',phone:'',due:'',note:''}};
 // a shared design link fills the page
 const hm=location.hash.match(/o=([A-Za-z0-9_-]+)/);
